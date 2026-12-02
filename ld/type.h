@@ -126,6 +126,7 @@ void redefined P((char *name, char *message, char *filename,
 void reserved P((char *name));
 void size_error P((int seg, bin_off_t count, bin_off_t size));
 void noload_data P((char *fname, char *aname, int seg, char *sectname));
+void pcr_range P((char *fname, char *aname, int seg, bin_off_t offset));
 void import_counter P((char *name, int iseg, char *ifname, char *ianame,
 			int dseg, char *dfname, char *daname));
 void direct_import P((char *name, char *impfname, char *impaname,

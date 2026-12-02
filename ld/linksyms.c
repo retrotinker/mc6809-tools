@@ -113,6 +113,10 @@ struct modstruct *modptr;
 	for (symparray = modptr->symparray, comflags = modptr->comflags;
 	     (symptr = *symparray) != NUL_PTR; ++symparray, ++comflags)
 		if (symptr->modptr->loadflag == FALSE
-		    && !(*comflags && iscommon(symptr)))
+		    && !(*comflags && iscommon(symptr))
+		    /* (a symbol no module defines, such as __end, which ld09
+		       provides: its module is only the first to import it) */
+		    && !((symptr->flags & (E_MASK | I_MASK)) == I_MASK
+			 && symptr->value == 0))
 			linkrefs(symptr->modptr);
 }

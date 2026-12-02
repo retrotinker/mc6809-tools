@@ -14,6 +14,7 @@
 
 PUBLIC bin_off_t text_base_value = 0;	/* XXX */
 PUBLIC bin_off_t data_base_value = 0;	/* XXX */
+PUBLIC int data_base_given;		/* -D (0 is an address) */
 PUBLIC bin_off_t heap_top_value = 0;	/* XXX */
 PUBLIC int headerless = 0;
 PUBLIC char hexdigit[] = "0123456789abcdef";
@@ -28,6 +29,21 @@ PRIVATE int lastlib = NR_STDLIBS;
 
 FORWARD char *buildname P((char *pre, char *mid, char *suf));
 FORWARD char *expandlib P((char *fn));
+
+/* an address in hexadecimal, all of s (else the message) */
+PRIVATE bin_off_t hexarg(s, message)
+char *s;
+char *message;
+{
+	char *end;
+	unsigned long value;
+
+	errno = 0;
+	value = strtoul(s, &end, 16);
+	if (errno != 0 || end == s || *end != 0)
+		use_error(message);
+	return (bin_off_t) value;
+}
 
 PRIVATE char *buildname(pre, mid, suf)
 char *pre;
@@ -150,41 +166,21 @@ char **argv;
 				if (arg[2] == 0 && ++argn >= argc)
 					usage();
 				text_base_given = 1;
-				errno = 0;
-				if (arg[2] == 0)
-					text_base_value =
-					    strtoul(argv[argn], (char **)0, 16);
-				else
-					text_base_value =
-					    strtoul(arg + 2, (char **)0, 16);
-				if (errno != 0)
-					use_error("invalid text address");
+				text_base_value = hexarg(arg[2] == 0 ? argv[argn] : arg + 2,
+						"invalid text address");
 				break;
 			case 'D':	/* data base address */
 				if (arg[2] == 0 && ++argn >= argc)
 					usage();
-				errno = 0;
-				if (arg[2] == 0)
-					data_base_value =
-					    strtoul(argv[argn], (char **)0, 16);
-				else
-					data_base_value =
-					    strtoul(arg + 2, (char **)0, 16);
-				if (errno != 0)
-					use_error("invalid data address");
+				data_base_given = 1;
+				data_base_value = hexarg(arg[2] == 0 ? argv[argn] : arg + 2,
+						"invalid data address");
 				break;
 			case 'H':	/* heap top address */
 				if (arg[2] == 0 && ++argn >= argc)
 					usage();
-				errno = 0;
-				if (arg[2] == 0)
-					heap_top_value =
-					    strtoul(argv[argn], (char **)0, 16);
-				else
-					heap_top_value =
-					    strtoul(arg + 2, (char **)0, 16);
-				if (errno != 0)
-					use_error("invalid heap size");
+				heap_top_value = hexarg(arg[2] == 0 ? argv[argn] : arg + 2,
+						"invalid heap size");
 				break;
 			case 'l':	/* library name */
 				tfn = buildname(libprefix, arg + 2, libsuffix);
@@ -204,7 +200,7 @@ char **argv;
 				usage();
 			}
 	}
-	if (data_base_value && !flag['d'])
+	if (data_base_given && !flag['d'])
 		flag['i'] = TRUE;
 
 	if (flag['P']) {

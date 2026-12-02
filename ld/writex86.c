@@ -328,6 +328,9 @@ PRIVATE void linkmod(struct modstruct *modptr)
 			if (modify & R_MASK)
 				offset -= (spos + relocsize);
 			offset += modptr->segaddr[modify & SEGM_MASK];
+			if ((modify & R_MASK) && relocsize == 1)
+				pcr_range(modptr->filename, modptr->archentry,
+					  curseg, offset);
 			offtocn(buf, offset, relocsize);
 			segwrite(buf, relocsize);
 			spos += relocsize;
@@ -342,6 +345,9 @@ PRIVATE void linkmod(struct modstruct *modptr)
 			if (modify & R_MASK)
 				offset -= (spos + relocsize);
 			offset += symptr->value;
+			if ((modify & R_MASK) && relocsize == 1)
+				pcr_range(modptr->filename, modptr->archentry,
+					  curseg, offset);
 			offtocn(buf, offset, relocsize);
 			segwrite(buf, relocsize);
 			spos += relocsize;

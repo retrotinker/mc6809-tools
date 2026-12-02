@@ -85,8 +85,8 @@ The executable (a.out by default).
 The address the code is linked at (0 by default).
 .TP
 .BI \-D address
-The address the data is linked at, rather than straight after the
-code; it makes the data separate
+The address the data is linked at (0 is one), rather than straight after
+the code; it makes the data separate
 .RB ( \-i ).
 .TP
 .BI \-H size
@@ -659,7 +659,14 @@ Initialized data in a module's segment that a script puts in a
 .B NOLOAD
 section is an error, reported once for each module and segment, as in
 \(lqnoload.o: LOC4 has initialized data, but .bss is NOLOAD\(rq.
-A script's errors name its file and line.
+A script's errors name its file and line; one that only an early pass of
+the layout has (a symbol used before it is assigned) isn't reported.
+.PP
+An 8-bit PC-relative offset (as09's
+.BR <name,PCR )
+that doesn't reach is an error, as in \(lqprog.o: LOC0 has an 8-bit
+PC-relative offset that is out of range\(rq.
+An address or size that isn't all hexadecimal is an error.
 .SH EXIT STATUS
 0 if the link succeeded; 1 after an error such as an undefined symbol;
 2 after an error that stops the link at once, such as a file that can't

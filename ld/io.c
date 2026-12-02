@@ -620,6 +620,24 @@ char *sectname;
 	putstrn(" is NOLOAD");
 }
 
+/* a byte of PC-relative offset (as <name,PCR) that doesn't reach: it must
+   be -128 to 127 */
+PUBLIC void pcr_range(fname, aname, seg, offset)
+char *fname;
+char *aname;
+int seg;
+bin_off_t offset;
+{
+	if ((long) offset >= -128 && (long) offset <= 127)
+		return;
+	++errcount;
+	refer();
+	putmodule(fname, aname);
+	putstr(": ");
+	putloc(seg);
+	putstrn(" has an 8-bit PC-relative offset that is out of range");
+}
+
 PUBLIC void warning(message)
 char *message;
 {
