@@ -14,7 +14,9 @@ void xxerr P((char *));
 void xxerr(x)
 char *x;
 {
-	write(2, x, strlen(x));
+	if (write(2, x, strlen(x)) < 0) {
+		/* nowhere left to report that */
+	}
 }
 
 static int long_off[4] = { 0, 1, 2, 3 };

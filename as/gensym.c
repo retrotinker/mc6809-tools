@@ -22,16 +22,18 @@ PUBLIC void gensym()
 	struct sym_s **copyptr;
 	struct sym_s **copytop;
 	register struct sym_s **hashptr;
-	unsigned label_count;	/* number of labels */
-	unsigned labels_length;	/* length of all label strings */
 	struct sym_s **symlptr;	/* start of symbol output list */
 	register struct sym_s *symptr;
 #ifdef BINSYM
+	unsigned label_count;	/* number of labels */
+	unsigned labels_length;	/* length of all label strings */
 	unsigned label_stringptr;	/* offset of label str from start of file */
 #endif
 	int symcount = 0;
 
+#ifdef BINSYM
 	labels_length = label_count = 0;
+#endif
 
 	/* make copy of all relavant symbol ptrs on heap */
 	/* original ptrs can now be modified, but need to be an array for sort */
@@ -53,8 +55,10 @@ PUBLIC void gensym()
 				    (symptr->
 				     type & (MACBIT | MNREGBIT | VARBIT))) {
 					*copyptr++ = symptr;
+#ifdef BINSYM
 					++label_count;
 					labels_length += symptr->length + 3;	/* 3 for type, value */
+#endif
 				}
 			while ((symptr = symptr->next) != NUL_PTR) ;
 
@@ -96,7 +100,7 @@ PUBLIC void gensym()
 			writec(symptr->type & COMMBIT ? 'C' : '-');
 
 			writec(' ');
-			write(outfd, symptr->name, (unsigned)(symptr->length));
+			writebuf(symptr->name, (unsigned)(symptr->length));
 
 			/* printsym(*copyptr++, 0); */
 			writenl();
@@ -124,8 +128,8 @@ PUBLIC void gensym()
 			symptr = *copyptr++;
 			writew((unsigned)symptr->value_reg_or_op.value);
 			writec(symptr->type);
-			write(outfd, symptr->name,
-			      (unsigned)(symptr->length - 1));
+			writebuf(symptr->name,
+				 (unsigned)(symptr->length - 1));
 			writec(symptr->name[symptr->length - 1] | 0x80);
 		}
 		sort(symlptr, copyptr, FALSE);

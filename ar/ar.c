@@ -880,11 +880,12 @@ struct mapelt *mapelt;
 	bzero((char *)header, sizeof(*header));
 
 	p = basename(mapelt->info.name);
-	strncpy(header->ar_name, p, sizeof(header->ar_name));
 	namelen = strlen(p);
+	memcpy(header->ar_name, p, namelen < sizeof(header->ar_name)
+	       ? namelen : sizeof(header->ar_name));
 	if (namelen >= sizeof(header->ar_name)) {
-		if (mapelt->info.name[namelen - 2] == '.' &&
-		    mapelt->info.name[namelen - 1] == 'o') {
+		/* (the base name's ".o": namelen is its length) */
+		if (p[namelen - 2] == '.' && p[namelen - 1] == 'o') {
 			header->ar_name[sizeof(header->ar_name) - 3] = '.';
 			header->ar_name[sizeof(header->ar_name) - 2] = 'o';
 		}
@@ -909,7 +910,7 @@ struct mapelt *mapelt;
 	sprintf(header->ar_uid, "%d", mapelt->info.uid);
 	sprintf(header->ar_gid, "%d", mapelt->info.gid);
 	sprintf(header->ar_mode, "%o", mapelt->info.mode);
-	strncpy(header->ar_fmag, ARFMAG, sizeof(header->ar_fmag));
+	memcpy(header->ar_fmag, ARFMAG, sizeof(header->ar_fmag));
 
 	/* Change all remaining nulls in the header into spaces.  */
 	{
@@ -976,7 +977,10 @@ char *outname;
 			int thistime = tocopy;
 			if (thistime > BUFSIZE)
 				thistime = BUFSIZE;
-			read(indesc, buf, thistime);
+			if (read(indesc, buf, thistime) != thistime)
+				fatal("error reading %s",
+				      mapelt->info.offset != 0 ? archive
+				      : mapelt->info.name);
 			mywrite(outdesc, buf, thistime, outname);
 			tocopy -= thistime;
 		}

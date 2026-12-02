@@ -140,6 +140,9 @@ void use_error P((char *message));
 /* ld.c */
 int main P((int argc, char **argv));
 
+/* mkar.c */
+void ld86r P((int argc, char **argv));
+
 /* readobj.c */
 void objinit P((void));
 void readsyms P((char *filename, bool_pt trace));

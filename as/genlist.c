@@ -168,7 +168,7 @@ fd_t fd;
 {
 	outfd = fd;
 	listcode();
-	write(outfd, linebuf, (unsigned)(lineptr - linebuf));
+	writebuf(linebuf, (unsigned)(lineptr - linebuf));
 	writenl();
 	if (errcount != 0)
 		listerrors();
@@ -313,12 +313,24 @@ unsigned nspaces;
 		writec(' ');	/* spaces out to error position */
 }
 
+/* write a buffer, giving up if the output file can't be written */
+
+PUBLIC void writebuf(buf, count)
+char *buf;
+unsigned count;
+{
+	if (write(outfd, buf, count) != (int)count)
+		as_abort(outfd == binfil ? "error writing binary file"
+			 : outfd == symfil ? "error writing symbol file"
+			 : "error writing listing");
+}
+
 /* write 1 character */
 
 PUBLIC void writec(ch)
 char ch;
 {
-	write(outfd, &ch, 1);
+	writebuf(&ch, 1);
 }
 
 /* write newline */
@@ -340,7 +352,7 @@ offset_t offset;
 #else
 	u2c2(buf, offset);
 #endif
-	write(outfd, buf, sizeof buf);
+	writebuf(buf, sizeof buf);
 }
 
 /* write string */
@@ -348,7 +360,7 @@ offset_t offset;
 PUBLIC void writes(s)
 char *s;
 {
-	write(outfd, s, strlen(s));
+	writebuf(s, (unsigned)strlen(s));
 }
 
 /* write string followed by newline */
@@ -368,5 +380,5 @@ unsigned word;
 	char buf[2];
 
 	u2c2(buf, (u16_T) word);
-	write(outfd, buf, sizeof buf);
+	writebuf(buf, sizeof buf);
 }

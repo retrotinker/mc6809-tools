@@ -192,7 +192,7 @@ char *archentry;
 
 	if (fread((char *)&arheader, sizeof(arheader), 1, ifd) != 1)
 		return 0;
-	strncpy(archentry, arheader.ar_name, sizeof(arheader.ar_name));
+	memcpy(archentry, arheader.ar_name, sizeof(arheader.ar_name));
 	archentry[sizeof(arheader.ar_name)] = 0;
 	endptr = archentry + sizeof(arheader.ar_name);
 	do {
@@ -243,7 +243,12 @@ char *archive;
 				break;
 			}
 			str_off = ftell(ifd);
-			fread(strtab, 1, (unsigned int)str_len, ifd);
+			if (fread(strtab, 1, (unsigned int)str_len, ifd)
+			    != (size_t)str_len) {
+				error("Cannot read string table");
+				break;
+			}
+			strtab[str_len] = 0;
 
 			disp_sectheader();
 			disp_syms();

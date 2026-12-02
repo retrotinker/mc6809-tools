@@ -64,9 +64,11 @@ char **argv;
 PUBLIC void as_abort(message)
 char *message;
 {
-	write(STDOUT, "as: ", 4);
-	write(STDOUT, message, strlen(message));
-	write(STDOUT, "\n", 1);
+	if (write(STDOUT, "as: ", 4) != 4
+	    || write(STDOUT, message, strlen(message)) < 0
+	    || write(STDOUT, "\n", 1) != 1) {
+		/* nowhere left to report that */
+	}
 	exit(1);
 }
 
