@@ -37,9 +37,16 @@ enum output_formats {
 	WAV,		/* Color BASIC cassete WAV file */
 };
 
-unsigned int textaddr;
-unsigned int dataaddr;
+unsigned int textaddr;		/* where the code goes (-T, or where it was
+				   linked) */
+unsigned int dataaddr;		/* and the data (-D; or after the code, if it
+				   was linked there; or where it was linked) */
 unsigned int datasize;
+int textaddr_set, dataaddr_set, datasize_set;	/* (-T 0 is an address) */
+unsigned int textsize;		/* the code's bytes: a_text, but for ld09's
+				   padding after it where the data goes */
+int oneblock;			/* the data straight after the code (or
+				   none) */
 unsigned int objversion;
 unsigned int reentrant;
 unsigned int padoutput;
@@ -222,14 +229,12 @@ FILE *flatten(FILE *ifd, struct exec *header)
 	FILE *tfd;
 	uint32_t tlo, thi, dlo, dhi, lo, hi;
 
-	tlo = textaddr ? textaddr : textstart;
-	thi = tlo + header->a_text;
-	dlo = dataaddr ? dataaddr : datastart;
-	dhi = dlo + header->a_data;
-	if (header->a_data == 0 || dlo == thi)
+	if (oneblock)
 		return ifd;		/* (nothing to fill) */
-	if (dlo < thi && tlo < dhi)
-		fatal("The code and the data overlap");
+	tlo = textaddr;
+	thi = tlo + textsize;
+	dlo = dataaddr;
+	dhi = dlo + header->a_data;
 	lo = tlo < dlo ? tlo : dlo;
 	hi = thi > dhi ? thi : dhi;
 	if (hi - lo > 0x10000)
@@ -240,45 +245,33 @@ FILE *flatten(FILE *ifd, struct exec *header)
 	write_zeroes(tfd, hi - lo);
 	if (fseek(ifd, A_TEXTPOS(*header), 0) < 0 || fseek(tfd, tlo - lo, 0) < 0)
 		fatal("Cannot seek to start of text");
-	write_file(ifd, tfd, header->a_text);
+	write_file(ifd, tfd, textsize);
 	if (fseek(ifd, A_DATAPOS(*header), 0) < 0 || fseek(tfd, dlo - lo, 0) < 0)
 		fatal("Cannot seek to start of data");
 	write_file(ifd, tfd, header->a_data);
 	rewind(tfd);
 
 	header->a_hdrlen = 0;		/* (the image starts the file) */
-	header->a_text = hi - lo;
+	header->a_text = textsize = hi - lo;
 	header->a_data = 0;
 	header->a_flags &= ~A_SEP;
 	textaddr = textstart = lo;
-	textend = datastart = hi;
-	dataaddr = 0;
+	textend = datastart = dataaddr = hi;
+	oneblock = 1;
 	return tfd;
 }
 
+/* the code's bytes, then the data's (one after the other: -p, for code
+   and data apart, makes one image of them first) */
 void raw_output(FILE *ifd, FILE *ofd, struct exec header)
 {
-	if (!textaddr)
-		textaddr = textstart;
-	if (!textend)
-		textend = textstart + header.a_text;
-	if (!dataaddr) {
-		if (header.a_flags & A_SEP)
-			dataaddr = datastart;
-		else
-			dataaddr = textend;
-	}
-
 	if (fseek(ifd, A_TEXTPOS(header), 0) < 0)
 		fatal("Cannot seek to start of text");
 
-	write_file(ifd, ofd, header.a_text);
+	write_file(ifd, ofd, textsize);
 
 	if (fseek(ifd, A_DATAPOS(header), 0) < 0)
 		fatal("Cannot seek to start of data");
-
-	if (padoutput && fseek(ofd, dataaddr - textaddr, 0) < 0)
-		fatal("Cannot seek to start of data in outfile");
 
 	write_file(ifd, ofd, header.a_data);
 }
@@ -288,14 +281,11 @@ void decb_output(FILE *ifd, FILE *ofd, struct exec header)
 	uint8_t binhead[5], binfoot[5];
 	int binsize;
 
-	if (!textaddr)
-		textaddr = textstart;
-	if (!textaddr)
+	if (!textaddr && !textaddr_set)
 		warning("BIN load address is zero (use -T)");
 
-	binsize = header.a_text;
-	if (!(header.a_flags & A_SEP) ||
-	    (!dataaddr && datastart == textend))
+	binsize = textsize;
+	if (oneblock)
 		binsize += header.a_data;
 
 	binhead[0] = 0;
@@ -310,13 +300,10 @@ void decb_output(FILE *ifd, FILE *ofd, struct exec header)
 	if (fseek(ifd, A_TEXTPOS(header), 0) < 0)
 		fatal("Cannot seek to start of text");
 
-	write_file(ifd, ofd, header.a_text);
+	write_file(ifd, ofd, textsize);
 
-	if ((header.a_flags & A_SEP) &&
-	    (dataaddr || datastart != textend)) {
-		if (!dataaddr)
-			dataaddr = datastart;
-		if (!dataaddr)
+	if (!oneblock) {
+		if (!dataaddr && !dataaddr_set)
 			warning("BIN data load address is zero (use -D)");
 
 		binsize = header.a_data;
@@ -350,16 +337,13 @@ void ddos_output(FILE *ifd, FILE *ofd, struct exec header)
 	uint8_t binhead[9];
 	int binsize;
 
-	if (!textaddr)
-		textaddr = textstart;
-	if (!textaddr)
+	if (!textaddr && !textaddr_set)
 		warning("BIN load address is zero (use -T)");
 
-	if ((header.a_flags & A_SEP) &&
-	    (dataaddr || datastart != textend))
+	if (!oneblock)
 		fatal("Dragon DOS does not support split text/data (-p fills the gap)");
 
-	binsize = header.a_text + header.a_data;
+	binsize = textsize + header.a_data;
 
 	binhead[0] = 0x55;
 	binhead[1] = 0x02;
@@ -377,7 +361,7 @@ void ddos_output(FILE *ifd, FILE *ofd, struct exec header)
 	if (fseek(ifd, A_TEXTPOS(header), 0) < 0)
 		fatal("Cannot seek to start of text");
 
-	write_file(ifd, ofd, header.a_text);
+	write_file(ifd, ofd, textsize);
 
 	if (fseek(ifd, A_DATAPOS(header), 0) < 0)
 		fatal("Cannot seek to start of data");
@@ -414,18 +398,9 @@ void flex_output(FILE *ifd, FILE *ofd, struct exec header)
 {
 	uint8_t xfer[3];
 
-	if (!textaddr)
-		textaddr = textstart;
-	if (!dataaddr) {
-		if ((header.a_flags & A_SEP) && datastart != textend)
-			dataaddr = datastart;
-		else
-			dataaddr = textaddr + header.a_text;
-	}
-
 	if (fseek(ifd, A_TEXTPOS(header), 0) < 0)
 		fatal("Cannot seek to start of text");
-	flex_records(ifd, ofd, textaddr, header.a_text);
+	flex_records(ifd, ofd, textaddr, textsize);
 
 	if (fseek(ifd, A_DATAPOS(header), 0) < 0)
 		fatal("Cannot seek to start of data");
@@ -448,6 +423,8 @@ void os9_output(FILE *ifd, FILE *ofd, struct exec header)
 	unsigned char hdrchk = 0;
 
 	namelen = strlen(objname);
+	if (namelen == 0)
+		fatal("The OS-9 module's name is empty (use -n)");
 
 	/* The data area: the program's data and BSS (bcc09 -Mo: at 0, U
 	   pointing at them), then -d bytes (or ld09 -H's, or 1K) for the
@@ -456,7 +433,7 @@ void os9_output(FILE *ifd, FILE *ofd, struct exec header)
 	   code copies it and clears the BSS. */
 	heapsize = header.a_total - header.a_text -
 			header.a_data - header.a_bss;
-	if (!datasize)
+	if (!datasize_set)
 		datasize = heapsize ? heapsize : 1024;
 	if ((unsigned long)header.a_data + header.a_bss + datasize > 0xff00)
 		fatal("OS-9 module data area is too large");
@@ -471,6 +448,8 @@ void os9_output(FILE *ifd, FILE *ofd, struct exec header)
 			!(header.a_data + header.a_bss);
 
 	nameoffset = sizeof(os9hdr) + header.a_text + header.a_data;
+	if ((unsigned long)nameoffset + namelen + sizeof(os9crc) > 0xffff)
+		fatal("The OS-9 module is over 64K");
 	modsize = nameoffset + namelen + sizeof(os9crc);
 
 	*((unsigned short *)&os9hdr[2]) = htobe16(modsize);
@@ -488,8 +467,9 @@ void os9_output(FILE *ifd, FILE *ofd, struct exec header)
 		hdrchk ^= os9hdr[i];
 	os9hdr[8] = hdrchk ^ 0xff;
 
+	/* (the entry point's offset in the code, wherever it was linked) */
 	*((unsigned short *)&os9hdr[9]) =
-		htobe16(sizeof(os9hdr) + header.a_entry);
+		htobe16(sizeof(os9hdr) + header.a_entry - textstart);
 
 	/* Request data and stack (F$Fork adds the parameters) */
 	*((unsigned short *)&os9hdr[11]) = htobe16(datasize);
@@ -548,23 +528,15 @@ void srec_output(FILE *ifd, FILE *ofd, struct exec header)
 {
 	unsigned int s1count;
 
-	if (!textaddr)
-		textaddr = textstart;
-	if (!textaddr)
+	if (!textaddr && !textaddr_set)
 		warning("SREC load address is zero (use -T)");
-	if (!dataaddr)
-		dataaddr = datastart;
-	if (!dataaddr && !(header.a_flags & A_SEP))
-		dataaddr = textaddr + header.a_text;
-	if (!dataaddr && header.a_data)
-		warning("SREC data load address is zero (use -D)");
 
 	srec_header(ofd, objname);
 
 	if (fseek(ifd, A_TEXTPOS(header), 0) < 0)
 		fatal("Cannot seek to start of text");
 
-	s1count = write_s1(ifd, ofd, header.a_text, textaddr);
+	s1count = write_s1(ifd, ofd, textsize, textaddr);
 
 	if (fseek(ifd, A_DATAPOS(header), 0) < 0)
 		fatal("Cannot seek to start of data");
@@ -597,21 +569,13 @@ void write_ihex(FILE *ifd, FILE *ofd, unsigned bsize, unsigned address)
 void ihex_output(FILE *ifd, FILE *ofd, struct exec header)
 {
 
-	if (!textaddr)
-		textaddr = textstart;
-	if (!textaddr)
+	if (!textaddr && !textaddr_set)
 		warning("IHEX load address is zero (use -T)");
-	if (!dataaddr)
-		dataaddr = datastart;
-	if (!dataaddr && !(header.a_flags & A_SEP))
-		dataaddr = textaddr + header.a_text;
-	if (!dataaddr && header.a_data)
-		warning("IHEX data load address is zero (use -D)");
 
 	if (fseek(ifd, A_TEXTPOS(header), 0) < 0)
 		fatal("Cannot seek to start of text");
 
-	write_ihex(ifd, ofd, header.a_text, textaddr);
+	write_ihex(ifd, ofd, textsize, textaddr);
 
 	if (fseek(ifd, A_DATAPOS(header), 0) < 0)
 		fatal("Cannot seek to start of data");
@@ -654,13 +618,10 @@ void cas_output(FILE *ifd, FILE *ofd, struct exec header)
 	int i, namelen;
 	uint8_t csum, blockdata[21];
 
-	if (!textaddr)
-		textaddr = textstart;
-	if (!textaddr)
+	if (!textaddr && !textaddr_set)
 		warning("Color BASIC executable load address is zero (use -T)");
 
-	if ((header.a_flags & A_SEP) &&
-	    (dataaddr || datastart != textend))
+	if (!oneblock)
 		fatal("Color BASIC does not support split text/data (-p fills the gap)");
 
 	blockdata[0] = 0x55;
@@ -701,7 +662,7 @@ void cas_output(FILE *ifd, FILE *ofd, struct exec header)
 	if (fseek(ifd, A_TEXTPOS(header), 0) < 0)
 		fatal("Cannot seek to start of text");
 
-	write_cas(ifd, ofd, header.a_text);
+	write_cas(ifd, ofd, textsize);
 
 	if (fseek(ifd, A_DATAPOS(header), 0) < 0)
 		fatal("Cannot seek to start of data");
@@ -803,13 +764,10 @@ void wav_output(FILE *ifd, FILE *ofd, struct exec header)
 	int i, namelen;
 	uint8_t csum, blockdata[21];
 
-	if (!textaddr)
-		textaddr = textstart;
-	if (!textaddr)
+	if (!textaddr && !textaddr_set)
 		warning("Color BASIC executable load address is zero (use -T)");
 
-	if ((header.a_flags & A_SEP) &&
-	    (dataaddr || datastart != textend))
+	if (!oneblock)
 		fatal("Color BASIC does not support split text/data (-p fills the gap)");
 
 	if (fwrite(wavhdr, 1, sizeof(wavhdr), ofd) != sizeof(wavhdr))
@@ -856,7 +814,7 @@ void wav_output(FILE *ifd, FILE *ofd, struct exec header)
 	if (fseek(ifd, A_TEXTPOS(header), 0) < 0)
 		fatal("Cannot seek to start of text");
 
-	write_wav(ifd, ofd, header.a_text);
+	write_wav(ifd, ofd, textsize);
 
 	if (fseek(ifd, A_DATAPOS(header), 0) < 0)
 		fatal("Cannot seek to start of data");
@@ -930,12 +888,15 @@ int main(int argc, char *argv[])
 			break;
 		case 'T':
 			textaddr = parse_addr(optarg, "Bad text address value");
+			textaddr_set = 1;
 			break;
 		case 'D':
 			dataaddr = parse_addr(optarg, "Bad data address value");
+			dataaddr_set = 1;
 			break;
 		case 'd':
 			datasize = parse_addr(optarg, "Bad data size value");
+			datasize_set = 1;
 			break;
 		case 'n':
 			objname = optarg;
@@ -979,13 +940,46 @@ int main(int argc, char *argv[])
 		fatal("Cannot open output file");
 
 	if (!objname) {
-		objname = argv[optind + 1];
+		/* (the output file's name, without its directory) */
+		objname = strrchr(argv[optind + 1], '/');
+		objname = objname ? objname + 1 : argv[optind + 1];
 		for (i = 0; i < strlen(objname); i++)
 			objname[i] = toupper(objname[i]);
 	}
 
+	/* where the code and the data go: the code's bytes are a_text, but
+	   for ld09's padding after it (to 16) where the data was linked
+	   (the padding is zeros); the data follows the code (it was linked
+	   there, or isn't apart), or is where it was linked, or at -D */
+	textsize = header.a_text;
+	if (outform != OS9_MODULE &&	/* (its data are apart: at 0, -i) */
+	    (header.a_flags & A_SEP) && header.a_data &&
+	    datastart >= textstart && datastart < textstart + header.a_text) {
+		if (datastart < textend)
+			fatal("The code and the data overlap");
+		textsize = datastart - textstart;
+	}
+	if (!textaddr_set)
+		textaddr = textstart;
+	if (!dataaddr_set) {
+		if (!(header.a_flags & A_SEP) ||
+		    datastart == textstart + textsize)
+			dataaddr = textaddr + textsize;	/* (moved with it) */
+		else
+			dataaddr = datastart;
+	}
+	oneblock = header.a_data == 0 || dataaddr == textaddr + textsize;
+	if (outform != OS9_MODULE) {
+		if ((unsigned long)textaddr + textsize > 0x10000 ||
+		    (unsigned long)dataaddr + header.a_data > 0x10000)
+			fatal("The code or the data goes past $FFFF");
+		if (!oneblock && dataaddr < textaddr + textsize &&
+		    textaddr < dataaddr + header.a_data)
+			fatal("The code and the data overlap");
+	}
+
 	/* -p: one image, for a format of one block */
-	if (padoutput && (header.a_flags & A_SEP) &&
+	if (padoutput && !oneblock &&
 	    (outform == BINARY || outform == DDOS_BIN || outform == CAS ||
 	     outform == WAV))
 		ifd = flatten(ifd, &header);

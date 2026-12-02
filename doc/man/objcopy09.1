@@ -87,15 +87,25 @@ a count (up to 255) and bytes, and a $16 record with the entry point.
 .RE
 .TP
 .BI \-n " name"
-The name: of the cassette file, the OS-9 module, or the S0 record.
-By default the output file's name, in upper case.
+The name: of the cassette file, the OS-9 module (which must have one),
+or the S0 record (up to 252 characters of it).
+By default the output file's name, without its directory, in upper case.
 .TP
 .BI \-T " address"
-The code's load address (by default the address it was linked at).
+The code's load address (by default the address it was linked at; 0 is
+an address too).
 .TP
 .BI \-D " address"
-The data's load address, for data linked apart from the code (by
-default the address it was linked at).
+The data's load address (by default, for data linked just after the
+code, just after the code's load address, so it moves with
+.BR \-T ;
+for data linked apart from the code, the address it was linked at).
+The padding
+.BR ld09 (1)
+puts after the code (to 16 bytes) isn't written where the data was
+linked into it.
+Code or data that would go past $FFFF is an error, as are code and
+data that overlap (but in an OS-9 module, whose data are apart).
 .TP
 .B \-p
 With
@@ -109,7 +119,7 @@ it), write one image, from the lower of their addresses to the end of
 the higher, the gap between them zeros: so each is at its address's
 place, and the file loads at the lower address (the entry point is
 still the program's).
-Code and data that overlap, or span more than 64K, are an error.
+Code and data that span more than 64K are an error.
 .TP
 .BI \-v " revision"
 With

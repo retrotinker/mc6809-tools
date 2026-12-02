@@ -19,7 +19,11 @@
 void srec_header(FILE *f, const char *name)
 {
 	unsigned len = strlen(name);
-	unsigned char csum = len + 3;
+	unsigned char csum;
+
+	if (len > 252)		/* (a record's count is a byte) */
+		len = 252;
+	csum = len + 3;
 	unsigned i;
 
 	fprintf(f, "S0%02X0000", len + 3);
