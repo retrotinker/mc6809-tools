@@ -48,6 +48,8 @@ unsigned int textsize;		/* the code's bytes: a_text, but for ld09's
 int oneblock;			/* the data straight after the code (or
 				   none) */
 unsigned int objversion;
+unsigned int edition = 1;	/* -e: the OS-9 module's edition, after its
+				   name, as Microware's assembler writes it */
 unsigned int reentrant;
 unsigned int padoutput;
 char *objname;
@@ -84,7 +86,7 @@ void usage(void)
 	fprintf(stderr,
 		"Usage: %s [-O <output type>] [-n <object name>]\n"
 		"\t\t[-T <text address>] [-D <data address>]\n"
-		"\t\t[-v <object version>] [-d <stack size>] [-rp]\n"
+		"\t\t[-v <object version>] [-e <edition>] [-d <stack size>] [-rp]\n"
 		"\t\tinfile outfile\n", progname);
 	exit(EXIT_FAILURE);
 }
@@ -448,9 +450,9 @@ void os9_output(FILE *ifd, FILE *ofd, struct exec header)
 			!(header.a_data + header.a_bss);
 
 	nameoffset = sizeof(os9hdr) + header.a_text + header.a_data;
-	if ((unsigned long)nameoffset + namelen + sizeof(os9crc) > 0xffff)
+	if ((unsigned long)nameoffset + namelen + 1 + sizeof(os9crc) > 0xffff)
 		fatal("The OS-9 module is over 64K");
-	modsize = nameoffset + namelen + sizeof(os9crc);
+	modsize = nameoffset + namelen + 1 + sizeof(os9crc);	/* (+ the edition) */
 
 	*((unsigned short *)&os9hdr[2]) = htobe16(modsize);
 	*((unsigned short *)&os9hdr[4]) = htobe16(nameoffset);
@@ -494,6 +496,14 @@ void os9_output(FILE *ifd, FILE *ofd, struct exec header)
 	os9_crc_adjust((uint8_t *)objname, namelen);
 	if (fwrite(objname, 1, namelen, ofd) != namelen)
 		fatal("Error writing OS-9 module name to outfile");
+
+	/* the edition, after the name */
+	{
+		uint8_t ed = edition;
+		os9_crc_adjust(&ed, 1);
+		if (fwrite(&ed, 1, 1, ofd) != 1)
+			fatal("Error writing OS-9 module edition to outfile");
+	}
 
 	os9crc[0] ^= 0xff;
 	os9crc[1] ^= 0xff;
@@ -862,7 +872,7 @@ int main(int argc, char *argv[])
 	enum output_formats outform = BINARY;
 
 	progname = argv[0];
-	while ((opt = getopt(argc, argv, "O:T:D:d:n:v:rp")) != -1) {
+	while ((opt = getopt(argc, argv, "O:T:D:d:n:v:e:rp")) != -1) {
 		switch(opt) {
 		case 'O':
 			if (!strncmp(optarg, "binary", 3))
@@ -903,6 +913,11 @@ int main(int argc, char *argv[])
 			break;
 		case 'v':
 			objversion = parse_addr(optarg, "Bad version value");
+			break;
+		case 'e':	/* (checked before the output file is made) */
+			edition = parse_addr(optarg, "Bad edition value");
+			if (edition > 0xff)
+				fatal("The OS-9 module's edition must be 0 to 255");
 			break;
 		case 'r':
 			reentrant = 1;

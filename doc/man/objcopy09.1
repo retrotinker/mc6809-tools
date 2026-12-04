@@ -14,6 +14,8 @@ objcopy09 \- make a 6809 executable into what a machine loads
 .RB [ \-p ]
 .RB [ \-v
 .IR revision ]
+.RB [ \-e
+.IR edition ]
 .RB [ \-d
 .IR size ]
 .RB [ \-r ]
@@ -70,7 +72,9 @@ The same, as the sound a cassette recorder plays to the machine
 An OS-9 program module: the module header (type $11, a 6809 program),
 the code, the image of the data (which the start-up code of
 .B "bcc09 \-Mo"
-copies to the data area), the name, and the CRC.
+copies to the data area), the name, the edition (see
+.BR \-e )
+and the CRC.
 The data area the module asks for holds the program's data and BSS
 and then
 .B \-d
@@ -127,6 +131,14 @@ With
 the module's revision, the low 4 bits of its header's attribute and
 revision byte (0 to 15; up to 127 is taken, setting attribute bits
 too).
+.TP
+.BI \-e " edition"
+With
+.BR os9 ,
+the module's edition, the byte after its name (0 to 255; 1 by default),
+as Microware's assembler writes it and
+.B ident
+shows it.
 .TP
 .BI \-d " size"
 With
