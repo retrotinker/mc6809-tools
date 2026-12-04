@@ -103,6 +103,11 @@ A line has a label (starting in the first column, with or without a
 colon), an operation and its operands, separated by blanks or tabs, and
 a comment after a
 .BR ; .
+A name that isn't an operation is a label only in the first column, or
+with a colon; an indented name alone, or a name followed by anything but
+an operation, = or a comment (as in
+.BR "ZMB 3" ,
+a directive as09 doesn't have), is an error, "opcode expected".
 A line starting with
 .B *
 or

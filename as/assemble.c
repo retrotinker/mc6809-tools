@@ -121,6 +121,7 @@ PUBLIC void assemble()
 PRIVATE void asline()
 {
 	register struct sym_s *symptr;
+	bool_t indented;	/* the line starts with a blank: no label field */
 
 	postb = popflags = pcrflag = immcount = lastexp.data = lcjump = 0;
 #if SIZEOF_OFFSET_T > 2
@@ -129,6 +130,7 @@ PRIVATE void asline()
 	    fdflag = fcflag = FALSE;
 	cpuwarn();
 	readline();
+	indented = *lineptr == ' ' || *lineptr == '\t';
 	getsym();
 	if (sym != IDENT) {	/* expect label, mnemonic or macro */
 		/* Warn if not a comment marker or a hash (for /lib/cpp) */
@@ -181,8 +183,12 @@ PRIVATE void asline()
 			if (sym == EQOP) {
 				getsym();
 				pequ();
-			}
-			return;	/* anything but ident is comment */
+			} else if (sym != EOLSYM || (indented && nocolonlabel))
+				/* "LABEL 3", or a lone indented name: not a
+				   label but an unknown operation (as an
+				   lwasm-only "ZMB 3" would be) */
+				error(OPEXP);
+			return;
 		}
 		symptr = gsymptr;
 	}
