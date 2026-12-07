@@ -17,21 +17,12 @@ all: as09
 as09: $(OBJS)
 	$(CC) $(ALL_CFLAGS) $(LDFLAGS) $(OBJS) -o $@
 
-as86_encap: as86_encap.sh
-	sed -e "s:%%LIBDIR%%:$(LIBDIR):" -e "s:%%BINDIR%%:$(BINDIR):" \
-		< as86_encap.sh > tmp
-	@mv -f tmp $@
-	chmod +x $@
-	
 install: all
 	install -d $(DESTDIR)$(LIBDIR)
 	install -m 755 as09 $(DESTDIR)$(LIBDIR)
-#	install -d $(BINDIR)
-#	install -m 755 as86_encap $(BINDIR)/as86_encap
-	-@rm -f tmp
 
 clean realclean clobber:
-	rm -f *.o as09 as86_encap
+	rm -f *.o as09
 
 .c.o:
 	$(CC) $(ALL_CFLAGS) -c $<
