@@ -3,7 +3,7 @@ VERSION=1.1.0
 PREFIX=/usr/local
 MANDIR=$(PREFIX)/share/man
 
-DIRS=ar as ld
+DIRS=ar as ld sim6809
 
 .PHONY: all check clean install docs rpm srpm FORCE
 
@@ -14,14 +14,17 @@ all: $(DIRS)
 	done
 
 # regression tests: compare outputs with the references in tests/ref;
-# and the man pages: each formats cleanly and names every option
+# the man pages: each formats cleanly and names every option; and
+# sim6809's own suites (its self-tests, built with this tree's tools)
 check: all
 	tests/run.sh
 	tests/man.sh
+	$(MAKE) -C sim6809 check
 
 # the user's manual, doc/mc6809-tools-manual.pdf (pandoc and LaTeX): run
 # after changing doc/manual.md or a man page, and commit the PDF
 docs: doc/mc6809-tools-manual.pdf
+	$(MAKE) -C sim6809 docs
 
 doc/mc6809-tools-manual.pdf: doc/manual.md doc/man/*.1 doc/mkmanual.sh
 	doc/mkmanual.sh

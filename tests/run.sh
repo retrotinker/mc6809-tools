@@ -46,6 +46,8 @@ LD=ld09
 AR=ar09
 OD=objdump09
 OC=objcopy09
+# the simulator, for running the manual's examples: this tree's
+SIM=$top/sim6809/build/sim6809
 
 # the sources are copied here so that file names in the results have no
 # directory
@@ -473,6 +475,15 @@ mkdir manual
 	"$OC" -O os9 -n hello os9hello hello.mod > os9hello.oc.err 2>&1
 	"$LD" -TC100 -o flexhello flexhello.o > flexhello.ld.err 2>&1
 	"$OC" -O flex flexhello HELLO.CMD > flexhello.oc.err 2>&1
+	# and run, on sim6809: the ROM program from its reset vector, the
+	# OS-9 command as a module, the FLEX command (the Color Computer
+	# ones need BASIC's ROM: they were run in XRoar)
+	"$SIM" --rom 0xE000 --reset rom.s19 > rom.run 2>&1
+	echo $? > rom.run.rc
+	"$SIM" --os9 hello.mod > os9hello.run 2>&1
+	echo $? > os9hello.run.rc
+	"$SIM" --flex HELLO.CMD > flexhello.run 2>&1
+	echo $? > flexhello.run.rc
 	rm -f *.o libio.a
 	for f in "$tests"/manual/*; do
 		rm -f "$(basename "$f")"
@@ -495,13 +506,15 @@ PY
 done > manual-insync.result
 # and the link map and module list it quotes: the ROM's regions and
 # sections, and the library link's modules
-python3 -I - "$top/doc/manual.md" manual-rom.map manual-prog.map \
+python3 -I - "$top/doc/manual.md" manual-rom.map manual-prog.map manual-rom.run \
 	>> manual-insync.result <<'PY'
 import sys
 m = open(sys.argv[1]).read()
 rom = open(sys.argv[2]).read().split('\n\n               ')[0]
 prog = open(sys.argv[3]).read().strip()
-for name, text in (("rom.map's layout", rom), ("prog.map", prog)):
+run = open(sys.argv[4]).read().strip()
+for name, text in (("rom.map's layout", rom), ("prog.map", prog),
+                   ("rom.run's output", run)):
     print(("ok   %s is in doc/manual.md" if text in m
            else "DIFF %s isn't in doc/manual.md") % name)
 PY

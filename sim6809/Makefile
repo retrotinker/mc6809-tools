@@ -1,4 +1,6 @@
-VERSION := 1.3.0
+# mc6809-tools' version (the top-level Makefile passes it; sim6809 was a
+# project of its own until mc6809-tools 2.0.0, its last version 1.3.0)
+VERSION ?= $(shell sed -n 's/^VERSION=//p' $(dir $(lastword $(MAKEFILE_LIST)))../Makefile)
 
 # CFLAGS and LDFLAGS may be replaced (rpmbuild sets its own); the language
 # and warning flags are always used, and WERROR= turns off -Werror
@@ -19,7 +21,7 @@ BINDIR ?= $(PREFIX)/bin
 MANDIR ?= $(PREFIX)/share/man
 MANPAGES := docs/man/sim6809.1 docs/man/srec2flex.1
 
-.PHONY: all install rpm srpm docs test check sim-test man-test clean
+.PHONY: all install docs test check sim-test man-test clean
 
 all: $(SIM) $(S2F)
 
@@ -48,26 +50,6 @@ install: all
 	install -m 755 $(SIM) $(S2F) $(DESTDIR)$(BINDIR)
 	install -m 644 $(MANPAGES) $(DESTDIR)$(MANDIR)/man1
 
-# Fedora RPMs, in build/rpm.  The tarball is the release tag v$(VERSION),
-# the same files as the GitHub archive the spec's Source0 names, or HEAD
-# while VERSION isn't tagged yet; the spec itself comes from the work tree.
-RPMTOP := $(abspath $(BUILD)/rpm)
-TARBALL := $(RPMTOP)/SOURCES/sim6809-$(VERSION).tar.gz
-RPMTREE = $(shell git rev-parse -q --verify refs/tags/v$(VERSION) >/dev/null && echo v$(VERSION) || echo HEAD)
-
-$(TARBALL): .FORCE
-	mkdir -p $(RPMTOP)/SOURCES
-	@echo "sim6809-$(VERSION).tar.gz from $(RPMTREE)"
-	git archive --format=tar.gz --prefix=sim6809-$(VERSION)/ -o $@ $(RPMTREE)
-
-rpm: $(TARBALL)
-	rm -rf $(RPMTOP)/RPMS $(RPMTOP)/SRPMS
-	rpmbuild -ba --define "_topdir $(RPMTOP)" sim6809.spec
-
-srpm: $(TARBALL)
-	rpmbuild -bs --define "_topdir $(RPMTOP)" sim6809.spec
-
-.FORCE:
 
 test check: sim-test man-test
 
