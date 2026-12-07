@@ -2,8 +2,8 @@
 
 Unix-style development tools for the Motorola MC6809, and for machines
 built around it such as the Tandy Color Computer, the Dragon, FLEX and
-OS-9 systems, and the Vectrex: an assembler, a linker, a librarian, and
-tools to inspect and convert the results.
+OS-9 systems, and the Vectrex: an assembler, a linker, a librarian, tools
+to inspect and convert the results, and a simulator to run them in tests.
 
 | Tool | Does |
 |:-----|:-----|
@@ -12,6 +12,7 @@ tools to inspect and convert the results.
 | `ar09` | Builds and maintains libraries of object modules |
 | `objdump09` | Shows what's in object files, libraries and executables; also installed as `nm09` and `size09` |
 | `objcopy09` | Converts a program to a raw binary, S-records, Intel hex, a Disk BASIC (`LOADM`) file, a DragonDOS binary, a cassette image (`.cas` or `.wav`), an OS-9 module, or a FLEX command (`.CMD`) |
+| `sim6809` | Runs 6809 programs with no display, for automated tests: an I/O block, interrupts, a trace with cycle counts, and OS-9 and FLEX environments on host files (see [sim6809/README.md](sim6809/README.md)) |
 
 They are the tools of the [bcc09](https://github.com/retrotinker/bcc09)
 C compiler (which runs them for you) and of the
@@ -52,9 +53,9 @@ The tools build on any Unix-like system with a C compiler and make
 install`, say, for another). Every install takes `DESTDIR`.
 
 On Fedora, `make rpm` builds the RPM packages (`mc6809-tools.spec`,
-installed in `/usr`) in `rpmbuild/`: `mc6809-tools`, and
-`mc6809-tools-doc` with the user's manual; `make srpm` builds the source
-package.
+installed in `/usr`) in `rpmbuild/`: `mc6809-tools`, `sim6809` (the
+simulator, MIT), and `mc6809-tools-doc` with the user's manual and
+sim6809's; `make srpm` builds the source package.
 RPMs for each release are attached to its GitHub release.
 
 ## Getting started
@@ -90,8 +91,12 @@ LOADER REFERENCE MANUAL":
 
 Executables are dev86's a.out, big-endian, with the CPU `A_M6809`.
 
+sim6809, the simulator, was a project of its own until mc6809-tools
+2.0.0; its manual is [sim6809/docs/sim6809.pdf](sim6809/docs/sim6809.pdf).
+
 ## License
 
 GNU General Public License (see COPYING): dev86's tools are under
 version 2 or later, `ar09` version 1 or later, and `objcopy09` version 2;
-the a.out header is under the GNU Library General Public License.
+the a.out header is under the GNU Library General Public License. sim6809
+is under the MIT license (sim6809/LICENSE).

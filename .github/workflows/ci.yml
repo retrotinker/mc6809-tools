@@ -26,7 +26,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: test-outputs
-          path: tests/out/
+          path: |
+            tests/out/
+            sim6809/build/tests/
 
   rpm:
     # as a release builds it, but from this commit (rpmbuild's %check
@@ -64,3 +66,36 @@ jobs:
           path: |
             rpmbuild/SRPMS/*.rpm
             rpmbuild/RPMS/*/*.rpm
+
+  # plm09's suites, run with this tree's tools and sim6809: plm09 builds
+  # with mc6809-tools' master, so a change that breaks plm09 must show up
+  # here, before it is merged
+  plm09:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    name: plm09 tests
+    steps:
+      - name: Install the build and test tools
+        run: dnf -y install make gcc python3 groff-base diffutils findutils gawk
+      - uses: actions/checkout@v7
+        with:
+          path: mc6809-tools
+      - uses: actions/checkout@v7
+        with:
+          repository: retrotinker/plm09
+          path: plm09
+      - name: Build mc6809-tools
+        run: |
+          make -C mc6809-tools
+          for d in as ar ld sim6809/build; do
+            echo "$GITHUB_WORKSPACE/mc6809-tools/$d" >> "$GITHUB_PATH"
+          done
+      # the suites that need XRoar, ROMs or disk images skip themselves
+      - name: Build plm09 and run its tests
+        run: make -C plm09 test
+      - name: Keep the test outputs if they differ
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: plm09-test-outputs
+          path: plm09/build/tests/

@@ -1,4 +1,4 @@
-.TH SIM6809 1 2026-11-10 sim6809 "sim6809 Manual"
+.TH SIM6809 1 2026-12-07 "mc6809-tools 1.1.0" "mc6809-tools Manual"
 .SH NAME
 sim6809 \- headless Motorola 6809 simulator
 .SH SYNOPSIS
@@ -222,10 +222,16 @@ sim6809 \-\-acia 0xA000 \-\-io 0x9000 \-\-rom 0xC000 \-\-reset ExBasROM.hex
 .EE
 .RE
 .SH SEE ALSO
-.BR plmc (1),
-.BR srec2flex (1)
+.BR as09 (1),
+.BR ld09 (1),
+.BR objcopy09 (1),
+.BR srec2flex (1),
+.BR plmc09 (1),
+.BR bcc09 (1)
 .PP
 The sim6809 manual,
-.I docs/sim6809.pdf
-in the sim6809 source tree, describes the CPU, the devices, the OS-9 and
-FLEX modes and tracing in detail.
+.I sim6809.pdf
+(in the mc6809-tools-doc package, or
+.I sim6809/docs
+in the mc6809-tools source tree), describes the CPU, the devices, the OS-9
+and FLEX modes and tracing in detail.

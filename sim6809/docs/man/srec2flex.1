@@ -1,4 +1,4 @@
-.TH SREC2FLEX 1 2026-11-10 sim6809 "sim6809 Manual"
+.TH SREC2FLEX 1 2026-12-07 "mc6809-tools 1.1.0" "mc6809-tools Manual"
 .SH NAME
 srec2flex \- convert S-records to a FLEX binary (.CMD) file
 .SH SYNOPSIS
@@ -16,6 +16,10 @@ writes them, into a FLEX binary file, which FLEX 9 loads and runs as a
 command.
 .BR lwasm (1)
 has no FLEX output format of its own.
+For a program linked with mc6809-tools'
+.BR ld09 (1),
+.B "objcopy09 \-O flex"
+writes the file directly.
 .PP
 Each run of consecutive loaded bytes becomes $02 records (load address,
 count and data) of at most 252 bytes, in address order, as FLEX's SAVE
@@ -44,13 +48,11 @@ S7, S8) or no S9 record.
 .B 2
 A usage error, or a file that couldn't be read or written.
 .SH EXAMPLES
-Build a FLEX command from a PL/M program with plm09's
-.BR plmc (1):
+Build a FLEX command from lwasm's S-records:
 .PP
 .RS
 .EX
-plmc \-o hello.asm hello.plm
-lwasm \-9 \-f srec \-I runtime \-I runtime/flex \-o hello.s19 hello.asm
+lwasm \-9 \-f srec \-o hello.s19 hello.asm
 srec2flex hello.s19 HELLO.CMD
 .EE
 .RE
@@ -58,11 +60,11 @@ srec2flex hello.s19 HELLO.CMD
 Then copy HELLO.CMD to a FLEX disk, or run it with
 .BR "sim6809 \-\-flex HELLO.CMD" .
 .SH SEE ALSO
-.BR plmc (1),
+.BR objcopy09 (1),
 .BR sim6809 (1)
 .PP
 The FLEX mode section of the sim6809 manual,
-.I docs/sim6809.pdf
-in the sim6809 source tree, and the FLEX section of the plmc manual,
-.I docs/plmc.pdf
-in the plm09 source tree.
+.I sim6809.pdf
+(in the mc6809-tools-doc package, or
+.I sim6809/docs
+in the mc6809-tools source tree).

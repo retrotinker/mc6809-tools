@@ -1,4 +1,5 @@
 - ld09: a library member that defines a symbol a linker script assigns
   is linked, then rejected (the script's symbols would have to be known
   before libraries are searched); ld01 has the same
-- absorb sim6809 project into this one
+- objdump09 -d: disassemble with sim6809's table-driven disassembler
+  (src/disasm.c), as objdump01 shares sim6801's opcode table

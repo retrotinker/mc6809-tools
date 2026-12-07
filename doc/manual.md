@@ -29,6 +29,7 @@ They run on Linux and other Unix-like systems.
 | `ar09` | Builds and maintains libraries of object modules |
 | `objdump09` | Shows what is in object files, libraries and programs; also installed as `nm09` and `size09` |
 | `objcopy09` | Writes a program as a machine loads it: a raw binary, S-records, Intel hex, a Disk BASIC (`LOADM`) file, a DragonDOS binary, a cassette image (`.cas` or `.wav`), an OS-9 module or a FLEX command |
+| `sim6809` | Runs 6809 programs with no display, for automated tests, with OS-9 and FLEX environments (see [Running programs](#running-programs)) |
 
 They are the tools that the [bcc09](https://github.com/retrotinker/bcc09)
 C compiler runs, and that the
@@ -84,10 +85,12 @@ make install
 ```
 
 `make` builds the programs in place: `as/as09`, `ar/ar09`, `ld/ld09`,
-`ld/objdump09` and `ld/objcopy09`. `make check` runs the regression
-tests, which compare everything the tools write (objects, listings,
-programs, maps, converted files, messages) with reference copies, and
-check the manual pages and this manual's examples.
+`ld/objdump09`, `ld/objcopy09`, and `sim6809/build/sim6809` with
+`srec2flex`. `make check` runs the regression tests, which compare
+everything the tools write (objects, listings, programs, maps, converted
+files, messages) with reference copies, run this manual's examples on the
+simulator, and check the manual pages; then the simulator's own tests,
+whose programs are built with these tools.
 
 `make install` puts the programs in *PREFIX*`/bin` (`objdump09` also as
 `nm09` and `size09`) and the manual pages in *PREFIX*`/share/man`.
@@ -95,8 +98,8 @@ check the manual pages and this manual's examples.
 install`. `DESTDIR` installs into a staging directory, for making
 packages.
 
-On Fedora, `make rpm` builds the packages: `mc6809-tools`, and
-`mc6809-tools-doc` with this manual. RPMs for each release are attached
+On Fedora, `make rpm` builds the packages: `mc6809-tools`, `sim6809`, and
+`mc6809-tools-doc` with this manual and the simulator's. RPMs for each release are attached
 to its GitHub release.
 
 ## Building the manual
@@ -760,8 +763,9 @@ Section         Address  Size     Load
     0000fff0 00000010 vectors.o(LOC4)
 ```
 
-The port at `$FF00` is sim6809's, so the program runs there from its
-reset vector, as on a board:
+The port at `$FF00` is that of sim6809, the simulator that comes with the
+tools (see [Running programs](#running-programs)), so the program runs
+there from its reset vector, as on a board:
 
 ```
 $ sim6809 --rom 0xE000 --reset rom.s19
@@ -862,6 +866,29 @@ as09 -o flexhello.o flexhello.s
 ld09 -TC100 -o flexhello flexhello.o
 objcopy09 -O flex flexhello HELLO.CMD
 ```
+
+# Running programs {#running-programs}
+
+`sim6809` runs a 6809 program with no display: it loads S-records (or
+Intel hex, or a FLEX command, or an OS-9 module), runs them, and reports
+through its standard output and its exit status. Programs do their I/O
+through an I/O block at `$FF00` (write a character to `$FF00`, end with a
+status written to `$FF02`), so a test is a program, its expected output,
+and a comparison:
+
+```
+as09 -o test.o test.s
+ld09 -T1000 -o test test.o
+objcopy09 -O srec test test.s19
+sim6809 test.s19
+```
+
+`-t` traces each instruction, with the registers and the cycles run;
+`--os9` runs an OS-9 module with OS-9's system calls emulated on host
+files, and `--flex` a FLEX command with FLEX's entry points; `--reset`
+starts from the reset vector, as the ROM example in
+[A program in ROM](#a-program-in-rom) does. The sim6809 manual
+(`sim6809.pdf`) describes it in full.
 
 # Limitations
 

@@ -73,7 +73,7 @@ PY
 done
 # and each page's header names the version the Makefile builds
 version=$(sed -n 's/^VERSION=//p' "$top/Makefile")
-for page in "$man"/*.1; do
+for page in "$man"/*.1 "$top"/sim6809/docs/man/*.1; do
 	case $(head -1 "$page") in
 	".so "*) ;;
 	*"\"mc6809-tools $version\""*) ;;

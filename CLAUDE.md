@@ -7,10 +7,13 @@ the spec's `%changelog`, not here.
 
 Assembler (`as09`), linker (`ld09`), librarian (`ar09`) and binary
 utilities (`objdump09`, also `nm09` and `size09`; `objcopy09`) for the
-Motorola MC6809, from dev86 by way of bcc09. GitHub:
-`retrotinker/mc6809-tools`. The tools were part of bcc09 until bcc09
-2.0.0; this repository keeps their history from bcc09 (`git log` goes
-back to the dev86 import of 2009).
+Motorola MC6809, from dev86 by way of bcc09, and the simulator `sim6809`
+(with `srec2flex`) in `sim6809/`. GitHub: `retrotinker/mc6809-tools`. The
+tools were part of bcc09 until bcc09 2.0.0, and sim6809 the project
+`retrotinker/sim6809` until mc6809-tools 2.0.0; this repository keeps both
+histories (bcc09's from the dev86 import of 2009; sim6809's through a
+subtree merge). `sim6809/CLAUDE.md` has the simulator's notes: its tests,
+architecture, MMIO and exit statuses.
 
 ## Users and related projects
 
@@ -19,7 +22,12 @@ back to the dev86 import of 2009).
   Its tests that need the compiler (C programs linked with scripts, the
   `-Mi`/`-Mo` round trips) stay there.
 - **plm09** (`retrotinker/plm09`) assembles, links and converts with these
-  tools.
+  tools, and runs its tests on sim6809; CI's `plm09 tests` job runs its
+  suites with this tree's tools and simulator, so a change that breaks
+  plm09 shows up here.
+- bcc09's and plm09's specs `BuildRequires` sim6809 (bcc09 >= 1.3.0), which
+  the `sim6809` subpackage provides; its version is mc6809-tools', which
+  must stay above the standalone sim6809's last, 1.3.0 (hence 2.0.0).
 - **mc6801-tools** (`retrotinker/mc6801-tools`) is the MC6801 counterpart:
   `ld/script.c` and the script-driven layout in `writex86.c` are ld01's,
   `linksyms.c`'s `linkrefs()` matches ld01's, and `objcopy01` derives from
@@ -31,19 +39,23 @@ back to the dev86 import of 2009).
 - Version 1.1.0 (`VERSION` in the Makefile and `mc6809-tools.spec`).
   Open work is in `TODO`.
 - A release bumps `VERSION`, the spec (with a `%changelog` entry) and every
-  man page's `.TH` (`tests/man.sh` checks they name `mc6809-tools VERSION`),
-  runs `make docs`;
-  tags `vX.Y.Z` (`-m "mc6809-tools X.Y.Z"`); and gets a GitHub release with
-  the binary, `-doc` and source RPMs.
+  man page's `.TH`, sim6809's two included (`tests/man.sh` checks they name
+  `mc6809-tools VERSION`), runs `make docs`; tags `vX.Y.Z` (`-m
+  "mc6809-tools X.Y.Z"`); and gets a GitHub release with the
+  `mc6809-tools`, `sim6809`, `-doc` and source RPMs.
 - `make rpm`/`make srpm` build Fedora packages in `rpmbuild/` from
   `git archive` of the tag `v$(VERSION)` (HEAD while it isn't tagged). The
   spec builds with `PREFIX=/usr`, runs `make check` in `%check`, and
-  `Conflicts: bcc09 < 2.0.0` (which owned these files). The PDF manual is in
-  the noarch subpackage `mc6809-tools-doc`, which the main one Recommends.
+  `Conflicts: bcc09 < 2.0.0` (which owned these files). The subpackage
+  `sim6809` (MIT; `Conflicts: plm09 < 0.5.0`, as sim6809's own spec had)
+  holds the simulator and srec2flex. The PDF manuals (the tools' and
+  sim6809's) are in the noarch subpackage `mc6809-tools-doc`, which the
+  main one Recommends. The build, check and install run with `WERROR=`
+  (sim6809's `-Werror`).
 - `PREFIX` is `/usr/local`; every install takes `DESTDIR`; every Makefile
   takes `CFLAGS`/`LDFLAGS` from the environment and adds its own in
-  `ALL_CFLAGS`. The top-level Makefile passes `VERSION` down; `as09 -v`
-  and `ld09 -v` print it. ld09's built-in library directory is dev86's
+  `ALL_CFLAGS`. The top-level Makefile passes `VERSION` down; `as09 -v`,
+  `ld09 -v` and `sim6809 --version` print it. ld09's built-in library directory is dev86's
   `/usr/local/lib/m09/` (empty; bcc09 always passes `-L`).
 - The code is K&R C; every Makefile builds with `-std=gnu89`. It builds
   without warnings under `-O -Wall`, `-O2 -Wall` and Fedora's flags; CI
@@ -134,15 +146,18 @@ back to the dev86 import of 2009).
 
 - `make check` runs `tests/run.sh`, which assembles, archives, links,
   dumps and converts the sources in `tests/src/` and `tests/scripts/` and
-  compares every result with the 481 reference files in `tests/ref/`, and
+  compares every result with the 487 reference files in `tests/ref/`;
   `tests/man.sh`, which checks each man page formats without `groff -ww`
   warnings, names every option from its own lists (change a program's
-  options, change both) and names the version. `tests/run.sh -u`
+  options, change both) and names the version (sim6809's pages too); and
+  sim6809's suites (`make -C sim6809 check`: sim 24, man 2), whose test
+  programs are built with this tree's as09, ld09 and objcopy09. `tests/run.sh -u`
   refreshes the references; read the changed files before committing.
 - `main.s`, `control.s`, `ptr.s`, `long.s`, `directuse.s` and
   `directdef.s` in `tests/src` are bcc09's compiler output for its C test
   programs; `as09 -u` assembles them to the objects bcc09 makes. The tests
-  need neither bcc09 nor a simulator.
+  need neither bcc09 nor lwtools; the manual's ROM, OS-9 and FLEX examples
+  run on the in-tree sim6809 (`manual-*.run`).
 - `tests/scripts/` has ld01's linker-script tests for the 6809;
   `example.ld` must stay the same as ld09(1)'s example; `roundtrip.result`
   checks that `-P`'s script gives the same output and map as no script.
@@ -150,10 +165,10 @@ back to the dev86 import of 2009).
   (a broken move once looped writing without end).
 - CI (`.github/workflows/ci.yml`, every push and PR): in a
   `fedora:latest` container, a build with `-O2 -Wall -Werror` then
-  `make check`, and `make rpm RPMTREE=HEAD` (it fails on any compiler
+  `make check`; `make rpm RPMTREE=HEAD` (it fails on any compiler
   warning in its log) with rpmlint `-r mc6809-tools.rpmlintrc`, which must
   report 0 errors and 0 warnings (`glibc-langpack-en`: rpmlint parses the
-  spec in en_US.UTF-8).
+  spec in en_US.UTF-8); and `plm09 tests` (above).
 - In scratch work, make a new `mktemp -d` directory rather than `rm` with
   a glob.
 

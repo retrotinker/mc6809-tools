@@ -1,33 +1,86 @@
-# CLAUDE.md
+# CLAUDE.md (sim6809/)
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Notes for the simulator's part of mc6809-tools; the top-level CLAUDE.md
+covers the project, its releases and packaging.
 
 ## Project
 
-sim6809 is a headless Motorola MC6809 simulator in C11, with OS-9 and FLEX program environments and board devices, plus `srec2flex` (S-records → FLEX `.CMD`). It was split out of [plm09](https://github.com/retrotinker/plm09) (the PL/M-80 → 6809 compiler) at plm09 0.4.6, with its history; plm09's test suites run their compiled programs in it, so keep its behavior compatible (options, MMIO, exit statuses, OS-9/FLEX emulation) or change plm09 in step.
+sim6809 is a headless Motorola MC6809 simulator in C11, with OS-9 and FLEX
+program environments and board devices, plus `srec2flex` (S-records → FLEX
+`.CMD`). It was split out of plm09 at plm09 0.4.6, was the project
+`retrotinker/sim6809` until mc6809-tools 2.0.0 (its last version 1.3.0), and
+came into mc6809-tools with its history (a subtree merge into `sim6809/`).
+It is MIT, unlike the rest of mc6809-tools: keep `LICENSE` and the notice
+with it. bcc09's and plm09's test suites run their programs in it, so keep
+its behavior compatible (options, MMIO, exit statuses, OS-9/FLEX
+emulation), or change them in step.
 
-**Status:** version 1.3.0 (1.1.0 added cycle counts; 1.2.0, OS-9 directories as RBF has them: LSNs from inodes, the start directory the root of device H0, SS.DevNm, SS.FD, SS.Attr, and I$Delete of a directory only with D off, for bcc09's rmdir and getcwd; 1.3.0, a directory opened DIR. + UPDAT. whose entry gets a new name written over it renames the host file, as RBF's rename does, for bcc09's rename(): `dirwrite()` in `os9.c` checks every entry a write touches, then renames, and refuses any other change with E$Write; `tests/os9_rename.asm`) (`VERSION` in the Makefile, `Version` in `sim6809.spec`; bump both and add a `%changelog` entry together). GitHub: retrotinker/sim6809 (this repo replaced the content of an unrelated 2016 fork of Jerome Thoen's sim6809; a backup bundle of that is in `~/claude/backup/`).
-
-Requirements: gcc, make; for the tests lwasm (lwtools), python3 and groff.
+Its version is mc6809-tools' (`VERSION` in the top-level Makefile, which
+`sim6809/Makefile` reads); `--version` prints it. The spec packages it as
+the subpackage `sim6809` (its PDF manual goes in `mc6809-tools-doc`).
 
 ## Commands
 
-- `make` builds `build/sim6809` and `build/srec2flex` with `-std=c11 -Wall -Wextra -Werror` (`WERROR ?= -Werror`; `CFLAGS`/`LDFLAGS` default to `-O2 -g`/empty so rpmbuild's flags can replace them). `--version` prints `SIM6809_VERSION`.
-- `make test` (= `make check`) runs `make sim-test` and `make man-test` through `tests/run_tests.sh sim|man`. On a mismatch it prints a diff and leaves every intermediate in `build/tests/`.
-- `make install` copies both programs to `$(DESTDIR)$(BINDIR)` and `docs/man/*.1` to `$(DESTDIR)$(MANDIR)/man1`. Test it with `DESTDIR=/tmp/...`.
-- `make rpm` / `make srpm` build `sim6809.spec` from `git archive v$(VERSION)` (HEAD until the version is tagged) into `build/rpm`; `%check` runs `make test`. Check with `rpmlint` and `mock -r fedora-44-x86_64`.
-- GitHub Actions CI (`.github/workflows/ci.yml`) runs `make test` with gcc and clang in a `fedora:44` container on every PR and push to master; failing runs upload `build/tests/`. A second job, `plm09 tests`, checks out retrotinker/plm09's master and runs its `make test` with the sim6809 and srec2flex just built, so a change that breaks plm09 fails here, on its own PR (plm09's CI also builds this repo's master).
-- `make docs` rebuilds `docs/sim6809.pdf` from `docs/sim6809.md` with pandoc + xelatex (`docs/tex/footnotehyper.sty` stands in for a missing package).
+- The top-level `make` builds `build/sim6809` and `build/srec2flex` here,
+  with `-std=c11 -Wall -Wextra -Werror` (`WERROR ?= -Werror`; `CFLAGS`/
+  `LDFLAGS` default to `-O2 -g`/empty so rpmbuild's flags can replace them).
+- The top-level `make check` ends with `make -C sim6809 check`: `make
+  sim-test` and `make man-test`, through `tests/run_tests.sh sim|man`. On a
+  mismatch it prints a diff and leaves every intermediate in `build/tests/`.
+- `make install` (top level) installs both programs and `docs/man/*.1`.
+- `make docs` rebuilds `docs/sim6809.pdf` from `docs/sim6809.md` with
+  pandoc + xelatex (`docs/tex/footnotehyper.sty` stands in for a missing
+  package).
 
-**Test file conventions:**
-- **sim:** `tests/X.asm` + `X.out`. The expected output is stdout followed by a last line `rc=N`. An optional first line `; SIMARGS: -n 1000` passes extra options. `os9_*.asm` are assembled with `lwasm -f os9` and run with `--os9`; `flex_*.asm` are converted by `srec2flex` and run with `--flex`. `gen_len_ops.py` generates every opcode × addressing mode (with `PRAGMA 6809,c`); the runner checks each traced (address, bytes) pair between `LEN_BEGIN` and `LEN_END` against the lwasm listing, and each instruction's cycles (consecutive `CYC=` differences) against the listing's `[n]`/`[n+m]` counts, skipping lwasm's `+?` ones (the long conditional branches), which `cycles.asm` checks by hand with the MMIO counter (`MARK`/`ELAPSED` macros, 17 cycles of overhead).
-- **man:** `docs/man/{sim6809,srec2flex}.1` must format with no output from `groff -man -ww -z`, and every option `--help` lists must appear in the page as a whole word, written with `\-`.
+## Tests
 
-Most tests `INCLUDE harness.inc`: `TBEGIN`/`TEND` print `OK name`; `JSR CHKA` + `FCB expected`, `JSR CHKD` + `FDB expected`; table-driven `RUN8`/`RUN16`. Expected values are worked out by hand from the datasheet, so when a test fails, check the expected value as well as the simulator. LD/ST set N, Z and V, while TFR, LEAS/LEAU and PSH/PUL (except PULS CC) leave CC alone.
+- **sim:** `tests/X.asm` + `X.out`: as09 sources, assembled, linked and
+  converted with this tree's `as09`, `ld09` and `objcopy09` (`AS09=`,
+  `LD09=`, `OBJCOPY09=` name others). The expected output is stdout
+  followed by a last line `rc=N`. An optional first line `; SIMARGS: -n
+  1000` passes extra simulator options.
+  - A harness test is linked at $1000 (`ld09 -T1000`, where `H_START`, its
+    `ENTRY`, is) and made S-records; `flex_*.asm` are linked at $0100 and
+    written as `.CMD` by `objcopy09 -O flex`; `os9_*.asm` are linked with
+    `ld09 -i` and made modules by `objcopy09 -O os9` with their `; OS9ARGS:`
+    line (name, data size, `-r -v 1`), their data area's offsets `EQU`s.
+  - No test uses `ORG` but the generated one: interrupt vectors are stored
+    at $FFF2-$FFFC by the test at start (sim6809's memory is all RAM).
+  - `gen_len_ops.py` generates every opcode × addressing mode, assembled at
+    $1000 (`ORG`: `$B100,PCR` needs an absolute module); the runner checks
+    each traced (address, bytes) pair between `LEN_BEGIN` and `LEN_END`
+    against as09's listing, and each instruction's cycles (consecutive
+    `CYC=` differences), in order, against `len_ops.cyc`. `mkcycles.sh`
+    makes that from lwasm's listing (`PRAGMA c`, the data sheet's counts),
+    after checking lwasm and as09 encode every instruction alike; it needs
+    lwasm, and only after changing the generator (commit the table). Its
+    `?`s are the long conditional branches, which `cycles.asm` checks by
+    hand with the MMIO counter (`MARK`/`ELAPSED` macros, 17 cycles of
+    overhead).
+- **man:** `docs/man/{sim6809,srec2flex}.1` must format with no output from
+  `groff -man -ww -z`, and every option `--help` lists must appear in the
+  page as a whole word, written with `\-`. Their `.TH` names mc6809-tools'
+  version (the top-level `tests/man.sh` checks it).
+
+Most tests `INCLUDE harness.inc`: `TBEGIN`/`TEND` print `OK name`; `JSR
+CHKA` + `FCB expected`, `JSR CHKD` + `FDB expected`; table-driven
+`RUN8`/`RUN16`. Expected values are worked out by hand from the datasheet,
+so when a test fails, check the expected value as well as the simulator.
+LD/ST set N, Z and V, while TFR, LEAS/LEAU and PSH/PUL (except PULS CC)
+leave CC alone.
+
+**as09 in the tests:** `FAIL`, `FCB` and `ENTRY` are directives, not
+labels (the tests use `FAILED`, `FCBLK`, `NEXTENT`), as are the register
+names (`S`, `X`...); macros are `MACRO name` ... `MEND` with `?1`; `INCLUDE`
+is relative to the current directory (the runner runs as09 in `tests/`);
+a comment after the operands needs a `;`.
 
 ## Documentation rule
 
-Every changed or added feature updates, in the same commit: `docs/sim6809.md` (and `make docs` for the PDF), `docs/man/sim6809.1` / `srec2flex.1` when options, exit statuses or usage change, and `README.md` when anything users see changes. Quote real output from actual runs. Keep this file's status current.
+Every changed or added feature updates, in the same commit: `docs/sim6809.md`
+(and `make docs` for the PDF), `docs/man/sim6809.1` / `srec2flex.1` when
+options, exit statuses or usage change, and `README.md` when anything users
+see changes. Quote real output from actual runs.
 
 ## Architecture
 
@@ -40,9 +93,21 @@ Every changed or added feature updates, in the same commit: `docs/sim6809.md` (a
 | `src/main.c` | the driver: options, devices (ACIA, FT245), run loop, trace |
 | `tools/srec2flex.c` | S-records → FLEX binary |
 
-Instruction lengths are decoded separately in `cpu6809.c` and `disasm.c`; the `len_ops` test keeps both in agreement with lwasm.
+Instruction lengths are decoded separately in `cpu6809.c` and `disasm.c`;
+the `len_ops` test keeps both in agreement with as09.
 
-**Cycles** (`Cpu.cycles`, `Cpu.instructions`): `cpu_step()` runs `execute()`, which leaves the instruction's cycles in `Cpu.cyc` (`base_cycles(op)`, or set by `page2`/`page3`; `ea_indexed` adds the indexed extras, PSH/PUL `stack_bytes()`, RTI +9 with E, a taken LBcc other than LBRN +1), then `add_cycles()` counts them, after the instruction, so a read of the MMIO counter sees the count at its instruction's start. `take()` adds the interrupt response (19, FIRQ 10, 7 out of CWAI); a waiting step is 1; `pc_hook` routines are free. `add_cycles()` also runs a cycle-mode timer (`timer_cycles`, `timer_left`); the instruction-mode timer still counts down at the start of each step. CWAI 20 and SYNC 4 are the datasheet minimums (lwasm lists 22+? and 2+?). `-t` lines end with `CYC=` (cycles before the instruction); `--cycles` prints totals at exit.
+**Cycles** (`Cpu.cycles`, `Cpu.instructions`): `cpu_step()` runs `execute()`,
+which leaves the instruction's cycles in `Cpu.cyc` (`base_cycles(op)`, or
+set by `page2`/`page3`; `ea_indexed` adds the indexed extras, PSH/PUL
+`stack_bytes()`, RTI +9 with E, a taken LBcc other than LBRN +1), then
+`add_cycles()` counts them, after the instruction, so a read of the MMIO
+counter sees the count at its instruction's start. `take()` adds the
+interrupt response (19, FIRQ 10, 7 out of CWAI); a waiting step is 1;
+`pc_hook` routines are free. `add_cycles()` also runs a cycle-mode timer
+(`timer_cycles`, `timer_left`); the instruction-mode timer still counts down
+at the start of each step. CWAI 20 and SYNC 4 are the datasheet minimums
+(lwasm lists 22+? and 2+?). `-t` lines end with `CYC=` (cycles before the
+instruction); `--cycles` prints totals at exit.
 
 MMIO at $FF00 by default (`--io`; `IO_*` in `cpu6809.h`):
 
@@ -59,10 +124,6 @@ MMIO at $FF00 by default (`--io`; `IO_*` in `cpu6809.h`):
 | +11 | write | timer mode: 1 = the period counts cycles (it starts after the writing instruction) |
 | +12..+15 | read | cycle counter, big-endian; reading +12 latches all four |
 
-Exit status: the byte written to the exit port; 124 instruction limit; 125 illegal opcode, SWI without `--swi`, unsupported OS-9 call/FLEX entry, or memory protection violation; 2 usage or load error.
-
-## lwasm pitfalls
-
-- lwasm defaults to 6309 mode: always pass `-9` (and `PRAGMA 6809`).
-- The listing needs `--list=FILE`.
-- Anything in column 1 is a label, so indent mnemonics with a tab.
+Exit status: the byte written to the exit port; 124 instruction limit; 125
+illegal opcode, SWI without `--swi`, unsupported OS-9 call/FLEX entry, or
+memory protection violation; 2 usage or load error.
