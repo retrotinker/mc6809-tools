@@ -1,0 +1,2 @@
+# the license texts are as upstream (dev86) has them
+addFilter(r"incorrect-fsf-address /usr/share/licenses/mc6809-tools/")

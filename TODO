@@ -1,0 +1,5 @@
+- ld09: a library member that defines a symbol a linker script assigns
+  is linked, then rejected (the script's symbols would have to be known
+  before libraries are searched); ld01 has the same
+- A user's manual (as mc6801-tools has), with the linker scripts
+  explained at more length than ld09(1) can

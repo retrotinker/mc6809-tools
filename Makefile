@@ -46,6 +46,7 @@ $(TARBALL): FORCE
 	mkdir -p $(RPMTOP)/SOURCES
 	@echo "mc6809-tools-$(VERSION).tar.gz from $(RPMTREE)"
 	git archive --format=tar.gz --prefix=mc6809-tools-$(VERSION)/ -o $@ $(RPMTREE)
+	cp -p mc6809-tools.rpmlintrc $(RPMTOP)/SOURCES/
 
 rpm: $(TARBALL)
 	rm -rf $(RPMTOP)/RPMS $(RPMTOP)/SRPMS

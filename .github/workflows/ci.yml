@@ -1,0 +1,66 @@
+name: CI
+
+# make check, and the Fedora package, in a Fedora container (what the
+# spec builds on)
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    name: make check
+    steps:
+      - name: Install the tools
+        run: dnf -y install gcc make python3 groff-base diffutils findutils gawk
+      - uses: actions/checkout@v7
+      - name: Build, with warnings as errors
+        # (the code has none: keep it so)
+        run: make CFLAGS="-O2 -Wall -Werror"
+      - name: Run the regression tests
+        run: make check
+      - name: Keep the test outputs if they differ
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-outputs
+          path: tests/out/
+
+  rpm:
+    # as a release builds it, but from this commit (rpmbuild's %check
+    # runs make check); rpmlint, with mc6809-tools.rpmlintrc, must find
+    # no errors or warnings
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    name: rpm (Fedora)
+    steps:
+      - name: Install the packaging tools
+        # (rpmlint parses the spec in en_US.UTF-8, which the image lacks)
+        run: >
+          dnf -y install git-core rpm-build rpmlint glibc-langpack-en
+          gcc make python3 groff-base
+      - uses: actions/checkout@v7
+      - name: Build the RPMs
+        shell: bash
+        run: |
+          set -o pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          make rpm RPMTREE=HEAD 2>&1 | tee rpmbuild.log
+      - name: No compiler warnings with Fedora's flags
+        run: |
+          if grep -E '^[^ ]+:[0-9]+:[0-9]+: warning:' rpmbuild.log; then
+            exit 1
+          fi
+      - name: Check them with rpmlint
+        run: |
+          rpmlint -r mc6809-tools.rpmlintrc rpmbuild/SRPMS/*.rpm rpmbuild/RPMS/*/*.rpm | tee rpmlint.out
+          grep -q ' 0 errors, 0 warnings' rpmlint.out
+      - name: Keep the RPMs
+        uses: actions/upload-artifact@v7
+        with:
+          name: rpms
+          path: |
+            rpmbuild/SRPMS/*.rpm
+            rpmbuild/RPMS/*/*.rpm

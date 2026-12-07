@@ -1,0 +1,153 @@
+# mc6809-tools: project notes
+
+**Keep this file current.** Whenever a change alters anything below
+(version, layout, commands, test counts, behavior, decisions, open
+items), update this file in the same branch. History belongs in git and
+the spec's `%changelog`, not here.
+
+Assembler (`as09`), linker (`ld09`), librarian (`ar09`) and binary
+utilities (`objdump09`, also `nm09` and `size09`; `objcopy09`) for the
+Motorola MC6809, from dev86 by way of bcc09. GitHub:
+`retrotinker/mc6809-tools`. The tools were part of bcc09 until bcc09
+2.0.0; this repository keeps their history from bcc09 (`git log` goes
+back to the dev86 import of 2009).
+
+## Users and related projects
+
+- **bcc09** (`retrotinker/bcc09`), the C compiler, runs `as09` and `ld09`
+  and builds its libc with `as09`/`ar09`; its RPM requires this one.
+  Its tests that need the compiler (C programs linked with scripts, the
+  `-Mi`/`-Mo` round trips) stay there.
+- **plm09** (`retrotinker/plm09`) assembles, links and converts with these
+  tools.
+- **mc6801-tools** (`retrotinker/mc6801-tools`) is the MC6801 counterpart:
+  `ld/script.c` and the script-driven layout in `writex86.c` are ld01's,
+  `linksyms.c`'s `linkrefs()` matches ld01's, and `objcopy01` derives from
+  `objcopy09`. A fix to either side should go to the other, with the
+  other's tests rebuilt for its CPU to see whether the bug is there too.
+
+## Version, releases and packaging
+
+- Version 1.0.0 (`VERSION` in the Makefile and `mc6809-tools.spec`).
+  Open work is in `TODO`.
+- A release bumps `VERSION`, the spec (with a `%changelog` entry) and every
+  man page's `.TH` (`tests/man.sh` checks they name `mc6809-tools VERSION`);
+  tags `vX.Y.Z` (`-m "mc6809-tools X.Y.Z"`); and gets a GitHub release with
+  the binary and source RPMs.
+- `make rpm`/`make srpm` build Fedora packages in `rpmbuild/` from
+  `git archive` of the tag `v$(VERSION)` (HEAD while it isn't tagged). The
+  spec builds with `PREFIX=/usr`, runs `make check` in `%check`, and
+  `Conflicts: bcc09 < 2.0.0` (which owned these files).
+- `PREFIX` is `/usr/local`; every install takes `DESTDIR`; every Makefile
+  takes `CFLAGS`/`LDFLAGS` from the environment and adds its own in
+  `ALL_CFLAGS`. The top-level Makefile passes `VERSION` down; `as09 -v`
+  and `ld09 -v` print it. ld09's built-in library directory is dev86's
+  `/usr/local/lib/m09/` (empty; bcc09 always passes `-L`).
+- The code is K&R C; every Makefile builds with `-std=gnu89`. It builds
+  without warnings under `-O -Wall`, `-O2 -Wall` and Fedora's flags; CI
+  enforces it. A fix must leave the tools' output the same (the tests say
+  so).
+
+## as09
+
+- A name that isn't an operation is a label only in column 1 or with a
+  colon. A name followed by anything but an operation, `=` or a comment
+  (`ZMB 3`), or an indented name alone, is "opcode expected" (`asline()`;
+  `tests/src/opexp.s`).
+- `OS9 code` assembles `SWI2` and a byte; symbols may contain `$` after
+  the first character (`I$WritLn`).
+- `-u` makes undefined symbols imports (bcc09 runs it so).
+
+## ld09
+
+- Writes whole symbol names (8 characters per a.out entry, the rest in
+  continuation entries with `n_sclass` 0): `-y`, the default; `-y-` for
+  8-character names. `objdump09 -n` joins them.
+- Loads only modules something refers to, even object files named on the
+  command line. A redefinition is warned about only if both modules are
+  linked (`redefinitions()` after `linksyms()`).
+- Common blocks: a referring module that has its own common isn't sent to
+  the module the symbol was given to (`comflags`); after linking, a common
+  whose module isn't loaded goes to a loaded module that has it (largest
+  size). bcc09's cc1 makes `__opreg` a common in many modules; without
+  this, one reference pulled in 10K of unrelated code. A plain import that
+  only a member's common satisfies still loads the member.
+- An import of a symbol no module defines doesn't link the importer's
+  module chain (`linkrefs()`). Segment 15 ("any segment") applies to
+  imports only.
+- A bare import under another segment than its definition (common block
+  or absolute value) is satisfied by it, with a warning unless absolute
+  (`import_counter()`). An import in segment 2 (direct page) meeting a
+  definition or common elsewhere is an error (`direct_import()`, checked
+  first).
+- An 8-bit PC-relative offset out of range is an error (`pcr_range()`).
+- `-T`/`-D`/`-H` are hexadecimal and reject trailing garbage
+  (`hexarg()`); `-D0` counts as given.
+- Linker scripts (`-S`, `-A`, `-P`, `-Z`) are ld01's. The default script
+  (`ld09 -P`) gives ld09's own layout byte for byte: ld01 1.6's (counters
+  0 and 1 in the text; 2 in one page, then 3 to 15, in the data; each
+  module's part padded to 4, commons rounded to 4), not ld01 2.0's
+  (as09's `.BSS` is counter 3). Left out of ld01: the page-zero check of
+  one-byte relocations (DP makes any page right). A ONEPAGE that ends
+  exactly at its page's end stays in it. Errors that only an early pass
+  has (forward references) are reported only if the last pass has them
+  (`layout_error()`). Empty sections don't bound the a.out's text.
+  `KEEP(*(COMMON))` keeps only modules with a matching common
+  (`hascommon()`).
+- Where a script doesn't assign them, ld09 provides `__btext`, `__etext`,
+  `__bdata`, `__edata` and `__end` (always in the symbol table, for
+  objcopy09) and, if imported, `__segnDL`/`DH`/`CL`/`CH` from where segment
+  n's input went (an error if it isn't in one place), so a script needs
+  nothing for bcc09's start-up code but segment 5 in a statement of its
+  own.
+- Known limitation (TODO): a library member defining a symbol a script
+  assigns is linked, then rejected.
+
+## objcopy09
+
+- Formats: binary, srec, ihex, cas, wav, decb, ddos, os9 (module; `-d`
+  stack, 1K default; `-e` edition, the byte after the name, 1 by default,
+  checked while parsing the options so a bad one leaves no file) and flex
+  (.CMD).
+- `main()` works out the layout once (`textsize`, the code less ld09's
+  padding where the data was linked; `textaddr`/`dataaddr`, the data
+  moving with `-T` when it follows the code; `oneblock`) and every format
+  uses it. `-T 0`, `-D 0`, `-d 0` count as given (`*_set`).
+- Data linked apart from the code (`-D`): srec, ihex, decb and flex write
+  each part at its address; binary, cas, wav and ddos are one block, so
+  `-p` (`flatten()`) makes one image from the lower address to the end of
+  the higher, zeros between (overlap, or over 64K, an error); without `-p`
+  they refuse. Code and data must fit below $10000.
+
+## Tests
+
+- `make check` runs `tests/run.sh`, which assembles, archives, links,
+  dumps and converts the sources in `tests/src/` and `tests/scripts/` and
+  compares every result with the 436 reference files in `tests/ref/`, and
+  `tests/man.sh`, which checks each man page formats without `groff -ww`
+  warnings, names every option from its own lists (change a program's
+  options, change both) and names the version. `tests/run.sh -u`
+  refreshes the references; read the changed files before committing.
+- `main.s`, `control.s`, `ptr.s`, `long.s`, `directuse.s` and
+  `directdef.s` in `tests/src` are bcc09's compiler output for its C test
+  programs; `as09 -u` assembles them to the objects bcc09 makes. The tests
+  need neither bcc09 nor a simulator.
+- `tests/scripts/` has ld01's linker-script tests for the 6809;
+  `example.ld` must stay the same as ld09(1)'s example; `roundtrip.result`
+  checks that `-P`'s script gives the same output and map as no script.
+- `arops.result` runs ar09's operations under `timeout` and `ulimit -f`
+  (a broken move once looped writing without end).
+- CI (`.github/workflows/ci.yml`, every push and PR): in a
+  `fedora:latest` container, a build with `-O2 -Wall -Werror` then
+  `make check`, and `make rpm RPMTREE=HEAD` (it fails on any compiler
+  warning in its log) with rpmlint `-r mc6809-tools.rpmlintrc`, which must
+  report 0 errors and 0 warnings (`glibc-langpack-en`: rpmlint parses the
+  spec in en_US.UTF-8).
+- In scratch work, make a new `mktemp -d` directory rather than `rm` with
+  a glob.
+
+## Licensing
+
+- GPL (COPYING): dev86's tools are GPL-2.0-or-later, `ar/ar.c`
+  GPL-1.0-or-later, `ld/objcopy.c` and `ld/srec.c` GPL-2.0-only, and
+  `ld/x86_aout.h` LGPL-2.0-or-later; the spec's `License` names all four.
