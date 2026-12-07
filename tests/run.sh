@@ -74,6 +74,11 @@ link() {
 for f in crt0 modes regtest simcrt0 os9op; do
 	run $f.as "$AS" -o $f.o -l $f.lst -s $f.sym $f.s
 done
+# * comments, in the first column: quiet (the run's messages are
+# empty); and SETDP from its line on, every pass
+run starcomm.as "$AS" -o starcomm.o -l starcomm.lst starcomm.s
+rm -f starcomm.o
+run setdp.as "$AS" -b setdp.bin -l setdp.lst setdp.s
 # OS9's errors
 run os9err.as "$AS" -o os9err.o os9err.s
 rm -f os9err.o

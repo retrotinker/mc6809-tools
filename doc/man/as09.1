@@ -109,10 +109,13 @@ an operation, = or a comment (as in
 .BR "ZMB 3" ,
 a directive as09 doesn't have), is an error, "opcode expected".
 A line starting with
-.B *
-or
 .B ;
-is a comment.
+(or with
+.B *
+in the first column) is a comment, and so is the rest of a line after a
+.B ;
+(a comment after the operands needs it: without it, it is "junk after
+operands").
 Upper and lower case are the same in operations and register names, but
 not in symbols.
 A symbol is letters, digits,
@@ -178,16 +181,22 @@ with
 .SS "Pseudo-operations"
 .TP
 .BR .TEXT ", " .DATA ", " .BSS ", " LOC " \fIn\fR"
-Assemble into the code, the data, the BSS (which take no room in the
-object file, and are cleared at start-up), or segment
+Assemble into the code, the data, the BSS, or segment
 .I n
-(0 to 15; code is 0, data and BSS 3; see
+(0 to 15; code is 0, data and BSS 3, the BSS after the data; see
 .BR ld09 (1)
 for where the linker puts each, and its
 .BI __seg n DL
 and
 .BI __seg n DH
 symbols for each one's start and end).
+Space reserved with
+.B RMB
+takes no room in the object file, but in the default layout the BSS is
+part of segment 3's data, so the executable holds it as zeros: only
+common blocks
+.RB ( COMM )
+after the last initialized data are left out of it.
 .TP
 .BR FCB ", " .BYTE ", " DB " \fIvalue\fR,..."
 Bytes.

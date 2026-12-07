@@ -54,6 +54,15 @@ back to the dev86 import of 2009).
   colon. A name followed by anything but an operation, `=` or a comment
   (`ZMB 3`), or an indented name alone, is "opcode expected" (`asline()`;
   `tests/src/opexp.s`).
+- Comments: a line starting with `;`, or with `*` in the first column (an
+  indented `*` is still flagged); after the operands, only after a `;`
+  (else "junk after operands"). `SETDP` applies from its line on: `dirpag`
+  is reset each pass (`initp1p2()`).
+- `.BSS` is segment 3 after `.DATA`: `RMB` there takes no room in the
+  object file, but the default layout writes it as zeros in the
+  executable; only `COMM` blocks after the last data stay out.
+- Short branches aren't lengthened: one out of range is an error ("address
+  out of bounds"); write `LBRA` and the other long forms.
 - `OS9 code` assembles `SWI2` and a byte; symbols may contain `$` after
   the first character (`I$WritLn`).
 - `-u` makes undefined symbols imports (bcc09 runs it so).
@@ -123,7 +132,7 @@ back to the dev86 import of 2009).
 
 - `make check` runs `tests/run.sh`, which assembles, archives, links,
   dumps and converts the sources in `tests/src/` and `tests/scripts/` and
-  compares every result with the 436 reference files in `tests/ref/`, and
+  compares every result with the 443 reference files in `tests/ref/`, and
   `tests/man.sh`, which checks each man page formats without `groff -ww`
   warnings, names every option from its own lists (change a program's
   options, change both) and names the version. `tests/run.sh -u`

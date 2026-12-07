@@ -1,0 +1,17 @@
+00001                   ; setdp.s - SETDP takes effect from its line on: the first LDA cnt,
+00002                   ; before the SETDP, is extended, the one after it direct (as09 began
+00003                   ; each pass with the DP the last pass ended with, so both were direct)
+00004             0010  zp	EQU	$0010
+00005             2010  cnt	EQU	$2010
+00006 3000              	ORG	$3000
+00007 3000   96     10  	LDA	zp
+00008 3002   B6   2010  	LDA	cnt
+00009               20  	SETDP	$20
+00010 3005   96     10  	LDA	cnt
+00011 3007   B6   0010  	LDA	zp
+
+Symbols:
+cnt                         0 2010 A   zp                          0 0010 A   
+
+00000 errors
+00000 warnings

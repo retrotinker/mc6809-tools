@@ -119,6 +119,7 @@ PUBLIC void initp1p2()
 	register struct lc_s *lcp;
 
 	dirty_pass = 0;
+	dirpag = 0;		/* (SETDP's page from the line it is on) */
 	ifflag = TRUE;
 	pedata = UNDBIT;	/* program entry point not defined */
 	blockstak = hid_blockstak + MAXBLOCK;

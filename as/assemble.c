@@ -133,8 +133,11 @@ PRIVATE void asline()
 	indented = *lineptr == ' ' || *lineptr == '\t';
 	getsym();
 	if (sym != IDENT) {	/* expect label, mnemonic or macro */
-		/* Warn if not a comment marker or a hash (for /lib/cpp) */
-		if (sym != EOLSYM && sym != IMMEDIATE)
+		/* Warn if not a comment marker (; and * in the first
+		   column, as Motorola's assemblers have it, or a hash for
+		   /lib/cpp) */
+		if (sym != EOLSYM && sym != IMMEDIATE &&
+		    !(sym == STAR && !indented))
 			list_force = TRUE;
 		return;		/* anything else is a comment */
 	}
