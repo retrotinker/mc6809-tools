@@ -38,18 +38,37 @@ libraries, linking, the direct page, converting programs for the Color
 Computer, Dragon, OS-9 and FLEX, and linker scripts, with worked
 examples (a program in ROM among them), and the manual pages.
 
+%package -n sim6809
+Summary:        Headless Motorola 6809 simulator with OS-9 and FLEX environments
+# (sim6809 is MIT, as it was as a project of its own, until mc6809-tools
+# 2.0.0, its last version 1.3.0)
+License:        MIT
+# sim6809 and srec2flex were part of plm09 before 0.5.0
+Conflicts:      plm09 < 0.5.0
+
+%description -n sim6809
+sim6809 is a command-line simulator for the Motorola MC6809. It loads
+S-records, Intel HEX or FLEX binary files, runs them with no display, and
+reports the result through standard output and its exit status, which
+makes it a good fit for automated tests.
+
+It emulates the complete MC6809 instruction set and interrupts, a small
+memory-mapped I/O block with a timer, an MC6850 ACIA and an FT245RL FIFO,
+and OS-9 and FLEX program environments on host files. It also includes
+srec2flex, which converts S-records to FLEX binary (.CMD) files.
+
 %prep
 %autosetup
 
 %build
 %set_build_flags
-%make_build PREFIX=%{_prefix}
+%make_build PREFIX=%{_prefix} WERROR=
 
 %install
-%make_install PREFIX=%{_prefix} MANDIR=%{_mandir}
+%make_install PREFIX=%{_prefix} MANDIR=%{_mandir} WERROR=
 
 %check
-%make_build PREFIX=%{_prefix} check
+%make_build PREFIX=%{_prefix} WERROR= check
 
 %files
 %license COPYING
@@ -68,6 +87,14 @@ examples (a program in ROM among them), and the manual pages.
 %{_mandir}/man1/nm09.1*
 %{_mandir}/man1/size09.1*
 %{_mandir}/man1/objcopy09.1*
+
+%files -n sim6809
+%license sim6809/LICENSE
+%doc sim6809/README.md sim6809/docs/sim6809.pdf
+%{_bindir}/sim6809
+%{_bindir}/srec2flex
+%{_mandir}/man1/sim6809.1*
+%{_mandir}/man1/srec2flex.1*
 
 %files doc
 %license COPYING
