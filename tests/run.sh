@@ -449,6 +449,63 @@ run ocdir.oc "$OC" -O srec ocdata.out ocsub/name.srec
 mv ocsub/name.srec ocdir.srec
 rm -rf ocsub bad.out ocdata.o occode.o ocdata.out occode.out ocexec.out
 
+# the user's manual's examples (tests/manual), built as the manual shows;
+# their results are named manual-*; and each example file must appear,
+# word for word, in doc/manual.md
+mkdir manual
+(
+	cd manual || exit 1
+	cp "$tests"/manual/* .
+	for f in hello main print newline reset vectors romprog os9hello \
+		 flexhello; do
+		"$AS" -o $f.o $f.s > $f.as.err 2>&1
+		echo $? > $f.as.rc
+	done
+	"$LD" -T3000 -o hello hello.o > hello.ld.err 2>&1
+	"$OC" -O cas -n HELLO hello hello.cas > hello.oc.err 2>&1
+	"$OC" -O decb hello HELLO.BIN >> hello.oc.err 2>&1
+	"$AR" rc libio.a print.o newline.o > ar.err 2>&1
+	"$LD" -T3000 -m -o prog main.o -L. -lio > prog.map 2>&1
+	echo $? > prog.rc
+	"$LD" -S rom.ld -M -o rom.s19 reset.o romprog.o vectors.o 2>&1 |
+		sed '/^Total memory used: /d' > rom.map
+	"$LD" -i -o os9hello os9hello.o > os9hello.ld.err 2>&1
+	"$OC" -O os9 -n hello os9hello hello.mod > os9hello.oc.err 2>&1
+	"$LD" -TC100 -o flexhello flexhello.o > flexhello.ld.err 2>&1
+	"$OC" -O flex flexhello HELLO.CMD > flexhello.oc.err 2>&1
+	rm -f *.o libio.a
+	for f in "$tests"/manual/*; do
+		rm -f "$(basename "$f")"
+	done
+)
+for f in manual/*; do
+	mv "$f" "manual-$(basename "$f")"
+done
+rmdir manual
+for f in "$tests"/manual/*; do
+	if python3 -I - "$top/doc/manual.md" "$f" <<'PY'
+import sys
+sys.exit(0 if open(sys.argv[2]).read() in open(sys.argv[1]).read() else 1)
+PY
+	then
+		echo "ok   $(basename "$f") is in doc/manual.md"
+	else
+		echo "DIFF $(basename "$f") isn't in doc/manual.md"
+	fi
+done > manual-insync.result
+# and the link map and module list it quotes: the ROM's regions and
+# sections, and the library link's modules
+python3 -I - "$top/doc/manual.md" manual-rom.map manual-prog.map \
+	>> manual-insync.result <<'PY'
+import sys
+m = open(sys.argv[1]).read()
+rom = open(sys.argv[2]).read().split('\n\n               ')[0]
+prog = open(sys.argv[3]).read().strip()
+for name, text in (("rom.map's layout", rom), ("prog.map", prog)):
+    print(("ok   %s is in doc/manual.md" if text in m
+           else "DIFF %s isn't in doc/manual.md") % name)
+PY
+
 # the copied sources aren't results
 for f in "$tests"/src/*; do
 	rm -f "$(basename "$f")"

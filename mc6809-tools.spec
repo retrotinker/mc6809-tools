@@ -17,6 +17,8 @@ BuildRequires:  python3
 BuildRequires:  groff-base
 # the tools were part of bcc09 until bcc09 2.0.0
 Conflicts:      bcc09 < 2.0.0
+# the PDF manual (installed with it unless left out)
+Recommends:     %{name}-doc = %{version}-%{release}
 
 %description
 The assembler (as09), linker (ld09, with linker scripts), librarian
@@ -25,6 +27,16 @@ which writes binary, S-record, Intel hex, cassette, Disk BASIC,
 DragonDOS, OS-9 module and FLEX files) for the Motorola MC6809, as the
 bcc09 C compiler and the plm09 PL/M compiler use them. They are derived
 from the 6809 tools of Bruce Evans' C compiler, as dev86 has them.
+
+%package doc
+Summary:        The user's manual for mc6809-tools
+BuildArch:      noarch
+
+%description doc
+The mc6809-tools User's Manual, as a PDF: the assembler, modules and
+libraries, linking, the direct page, converting programs for the Color
+Computer, Dragon, OS-9 and FLEX, and linker scripts, with worked
+examples (a program in ROM among them), and the manual pages.
 
 %prep
 %autosetup
@@ -56,6 +68,10 @@ from the 6809 tools of Bruce Evans' C compiler, as dev86 has them.
 %{_mandir}/man1/nm09.1*
 %{_mandir}/man1/size09.1*
 %{_mandir}/man1/objcopy09.1*
+
+%files doc
+%license COPYING
+%doc doc/mc6809-tools-manual.pdf
 
 %changelog
 * Mon Dec 07 2026 John W. Linville <linville@tuxdriver.com> - 1.0.0-1

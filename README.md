@@ -51,8 +51,10 @@ The tools build on any Unix-like system with a C compiler and make
 `PREFIX/share/man` (`PREFIX` is `/usr/local`; `make PREFIX=/opt/m09
 install`, say, for another). Every install takes `DESTDIR`.
 
-On Fedora, `make rpm` builds the RPM package (`mc6809-tools.spec`,
-installed in `/usr`) in `rpmbuild/`, and `make srpm` the source package.
+On Fedora, `make rpm` builds the RPM packages (`mc6809-tools.spec`,
+installed in `/usr`) in `rpmbuild/`: `mc6809-tools`, and
+`mc6809-tools-doc` with the user's manual; `make srpm` builds the source
+package.
 RPMs for each release are attached to its GitHub release.
 
 ## Getting started
@@ -64,8 +66,13 @@ cassette image for `CLOADM:EXEC`:
 	ld09 -T3000 -o hello hello.o
 	objcopy09 -O cas -n HELLO hello hello.cas
 
-The man pages describe each tool: `as09(1)`, `ld09(1)` (with the
-linker scripts), `ar09(1)`, `objdump09(1)` and `objcopy09(1)`.
+[doc/mc6809-tools-manual.pdf](doc/mc6809-tools-manual.pdf), the user's
+manual, explains the tools with worked examples: the assembler, modules
+and libraries, the direct page, programs for the Color Computer, Dragon,
+OS-9 and FLEX, and linker scripts (a program in ROM, with its data
+copied to RAM). `make docs` makes it from `doc/manual.md`. The man pages
+describe each tool: `as09(1)`, `ld09(1)` (with the linker scripts),
+`ar09(1)`, `objdump09(1)` and `objcopy09(1)`.
 
 ## Object formats
 

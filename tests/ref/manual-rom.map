@@ -1,0 +1,35 @@
+Memory region   Origin   Length   Used
+ROM             0000e000 00001f00 00000047
+VEC             0000fff0 00000010 00000010
+RAM             00000000 00008000 00000011
+
+Section         Address  Size     Load
+.text           0000e000 00000037
+    0000e000 0000001e reset.o(LOC0)
+    0000e01e 00000018 romprog.o(LOC0)
+    0000e036 00000001 vectors.o(LOC0)
+.direct         00000000 00000001 (NOLOAD)
+    00000000 00000001 romprog.o(LOC2)
+.data           00000001 00000010 0000e037
+    00000001 00000010 romprog.o(LOC3)
+.bss            00000011 00000000 (NOLOAD)
+.vectors        0000fff0 00000010
+    0000fff0 00000010 vectors.o(LOC4)
+
+               reset          __data_start  3  00000001  R
+               reset           __data_load  3  0000e037  R
+               reset           __stack_top  3  00008000  R
+               reset                  stop  0  0000e01c  r
+               reset                  copy  0  0000e00d  r
+               reset                 reset  0  0000e000  R
+               reset            __data_end  3  00000011  R
+               reset                   run  0  0000e019  r
+             romprog                  EXIT  0  0000ff02  a
+             romprog                   OUT  0  0000ff00  a
+             romprog                  done  0  0000e02e  r
+             romprog                 count  2  00000000  r
+             romprog                 again  0  0000e022  r
+             romprog                  main  0  0000e01e  R
+             romprog                   msg  3  00000001  r
+             romprog                  next  0  0000e025  r
+             vectors                ignore  0  0000e036  r

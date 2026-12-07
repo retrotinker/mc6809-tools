@@ -31,13 +31,15 @@ back to the dev86 import of 2009).
 - Version 1.0.0 (`VERSION` in the Makefile and `mc6809-tools.spec`).
   Open work is in `TODO`.
 - A release bumps `VERSION`, the spec (with a `%changelog` entry) and every
-  man page's `.TH` (`tests/man.sh` checks they name `mc6809-tools VERSION`);
+  man page's `.TH` (`tests/man.sh` checks they name `mc6809-tools VERSION`),
+  runs `make docs`;
   tags `vX.Y.Z` (`-m "mc6809-tools X.Y.Z"`); and gets a GitHub release with
-  the binary and source RPMs.
+  the binary, `-doc` and source RPMs.
 - `make rpm`/`make srpm` build Fedora packages in `rpmbuild/` from
   `git archive` of the tag `v$(VERSION)` (HEAD while it isn't tagged). The
   spec builds with `PREFIX=/usr`, runs `make check` in `%check`, and
-  `Conflicts: bcc09 < 2.0.0` (which owned these files).
+  `Conflicts: bcc09 < 2.0.0` (which owned these files). The PDF manual is in
+  the noarch subpackage `mc6809-tools-doc`, which the main one Recommends.
 - `PREFIX` is `/usr/local`; every install takes `DESTDIR`; every Makefile
   takes `CFLAGS`/`LDFLAGS` from the environment and adds its own in
   `ALL_CFLAGS`. The top-level Makefile passes `VERSION` down; `as09 -v`
@@ -132,7 +134,7 @@ back to the dev86 import of 2009).
 
 - `make check` runs `tests/run.sh`, which assembles, archives, links,
   dumps and converts the sources in `tests/src/` and `tests/scripts/` and
-  compares every result with the 443 reference files in `tests/ref/`, and
+  compares every result with the 481 reference files in `tests/ref/`, and
   `tests/man.sh`, which checks each man page formats without `groff -ww`
   warnings, names every option from its own lists (change a program's
   options, change both) and names the version. `tests/run.sh -u`
@@ -154,6 +156,23 @@ back to the dev86 import of 2009).
   spec in en_US.UTF-8).
 - In scratch work, make a new `mktemp -d` directory rather than `rm` with
   a glob.
+
+## Documentation
+
+- `doc/man/`: each tool's page (`nm09.1`/`size09.1` are `.so` links to
+  `objdump09.1`).
+- `doc/manual.md` is the user's manual; `make docs` (`doc/mkmanual.sh`:
+  pandoc with `--tab-stop=8`, pdflatex, the man pages as its appendix)
+  makes `doc/mc6809-tools-manual.pdf`, which is committed. Its examples are
+  the files in `tests/manual/`, quoted word for word: `run.sh` builds them
+  as the manual shows (`manual-*`) and `manual-insync.result` checks the
+  files, the ROM link's map and the library link's module list are in the
+  manual, so change both together. Every example was also run: the Color
+  Computer ones in XRoar (CoCo 2, Dragon 32), the ROM one on sim6809
+  (`--rom 0xE000 --reset`, its port at $FF00 being sim6809's), the OS-9 and
+  FLEX ones on `sim6809 --os9`/`--flex`; do that again when changing one.
+- When a change alters what a tool does, update its man page and the
+  manual (and `make docs`) in the same commit.
 
 ## Licensing
 

@@ -5,7 +5,7 @@ MANDIR=$(PREFIX)/share/man
 
 DIRS=ar as ld
 
-.PHONY: all check clean install rpm srpm FORCE
+.PHONY: all check clean install docs rpm srpm FORCE
 
 all: $(DIRS)
 	for i in $^ ;\
@@ -18,6 +18,13 @@ all: $(DIRS)
 check: all
 	tests/run.sh
 	tests/man.sh
+
+# the user's manual, doc/mc6809-tools-manual.pdf (pandoc and LaTeX): run
+# after changing doc/manual.md or a man page, and commit the PDF
+docs: doc/mc6809-tools-manual.pdf
+
+doc/mc6809-tools-manual.pdf: doc/manual.md doc/man/*.1 doc/mkmanual.sh
+	doc/mkmanual.sh
 
 clean: $(DIRS)
 	for i in $^ ;\

@@ -1,0 +1,3 @@
+main            +main.o
+print           +libio.a(print.o)
+newline         -libio.a(newline.o)

@@ -1,0 +1,12 @@
+ok   flexhello.s is in doc/manual.md
+ok   hello.s is in doc/manual.md
+ok   main.s is in doc/manual.md
+ok   newline.s is in doc/manual.md
+ok   os9hello.s is in doc/manual.md
+ok   print.s is in doc/manual.md
+ok   reset.s is in doc/manual.md
+ok   rom.ld is in doc/manual.md
+ok   romprog.s is in doc/manual.md
+ok   vectors.s is in doc/manual.md
+ok   rom.map's layout is in doc/manual.md
+ok   prog.map is in doc/manual.md
