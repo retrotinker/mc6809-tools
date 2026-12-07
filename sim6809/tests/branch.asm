@@ -4,20 +4,20 @@
 	INCLUDE	harness.inc
 
 ; short and long stubs; the branch target is the LDA #1
-SB	MACRO
-	\1	*+4
+	MACRO	SB
+	?1	*+4
 	CLRA
 	RTS
 	LDA	#1
 	RTS
-	ENDM
-LB	MACRO
-	\1	*+6
+	MEND
+	MACRO	LB
+	?1	*+6
 	CLRA
 	RTS
 	LDA	#1
 	RTS
-	ENDM
+	MEND
 
 BMASK	FDB	0
 BI	FCB	0
@@ -81,8 +81,8 @@ RET1	LDA	#1
 RET2	LDA	#2
 	RTS
 
-NAME	FCN	"BRANCH"
-NAME2	FCN	"BSR"
+NAME	.ASCIZ	"BRANCH"
+NAME2	.ASCIZ	"BSR"
 
 ; stub, expected mask (bit i = taken when NZVC = i)
 BTAB	FDB	S_BRA,$FFFF,S_BRN,$0000,S_BHI,$0505,S_BLS,$FAFA
@@ -131,4 +131,4 @@ L_BGE	LB	LBGE
 L_BLT	LB	LBLT
 L_BGT	LB	LBGT
 L_BLE	LB	LBLE
-	END	H_START
+	END

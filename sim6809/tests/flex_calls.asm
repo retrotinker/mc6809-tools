@@ -1,7 +1,6 @@
 ; sim6809 --flex: the emulated FLEX DOS entry points.  Run as a .CMD file
 ; (srec2flex); output goes through FLEX's routines, which print CR as a
 ; newline and drop LF.  Ends through WARMS with exit status B = 0.
-	PRAGMA	6809
 WARMS	EQU	$CD03
 GETCHR	EQU	$CD15
 PUTCHR	EQU	$CD18
@@ -16,7 +15,7 @@ OUTADR	EQU	$CD45
 MEMEND	EQU	$CC2B
 LASTTRM	EQU	$CC11
 
-	ORG	$0100
+	ENTRY	START
 START	STS	ENTRYS		; FLEX starts commands with S = $C07F
 	LDY	#$1234		; FLEX's routines keep Y and U
 	LDU	#$5678
@@ -62,27 +61,27 @@ START	STS	ENTRYS		; FLEX starts commands with S = $C07F
 	JSR	PCRLF
 	LDA	#'7		; CLASS: carry clear for alphanumerics
 	JSR	CLASS
-	BCS	FAIL
+	BCS	FAILED
 	LDA	#',		; and set (and Last Terminator stored) otherwise
 	JSR	CLASS
-	BCC	FAIL
+	BCC	FAILED
 	LDA	LASTTRM
 	CMPA	#',
-	BNE	FAIL
+	BNE	FAILED
 	JSR	RSTRIO
 	JSR	GETCHR		; stdin is empty: 0
 	TSTA
-	BNE	FAIL
+	BNE	FAILED
 	CMPY	#$1234
-	BNE	FAIL
+	BNE	FAILED
 	CMPU	#$5678
-	BNE	FAIL
+	BNE	FAILED
 	LDX	#OKMSG
 	JSR	PSTRNG
 	JSR	PCRLF
 	CLRB
 	JMP	WARMS
-FAIL	LDX	#BADMSG
+FAILED	LDX	#BADMSG
 	JSR	PSTRNG
 	JSR	PCRLF
 	LDB	#1
@@ -95,6 +94,6 @@ MSG	FCC	"PSTRNG"
 	FCB	4
 OKMSG	FCC	"OK"
 	FCB	4
-BADMSG	FCC	"FAIL"
+BADMSG	FCC	"FAILED"
 	FCB	4
-	END	START
+	END

@@ -3,8 +3,7 @@
 ; name and the parameters, ending with CR, and the line buffer pointer
 ; ($CC14) past the name and the blank: prints the line, then the
 ; parameters
-	PRAGMA	6809
-	ORG	$0100
+	ENTRY	START
 START	LDX	#$C080		; the whole line
 	BSR	LINE
 	LDX	$CC14		; from the line buffer pointer
@@ -17,4 +16,4 @@ LINE	LDA	,X+		; print to the CR, then a new line
 	JSR	$CD18		; PUTCHR
 	BRA	LINE
 EOL	JMP	$CD24		; PCRLF
-	END	START
+	END

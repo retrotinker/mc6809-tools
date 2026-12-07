@@ -5,7 +5,13 @@
 set -u
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+TOP=$(cd "$ROOT/.." && pwd)
 BUILD=$ROOT/build
+# the tests are assembled, linked and converted with mc6809-tools' own
+# programs: this tree's, unless AS09=, LD09= and OBJCOPY09= name others
+AS09=${AS09:-$TOP/as/as09}
+LD09=${LD09:-$TOP/ld/ld09}
+OBJCOPY09=${OBJCOPY09:-$TOP/ld/objcopy09}
 SIM=$BUILD/sim6809
 OUT=$BUILD/tests
 
@@ -16,9 +22,32 @@ mkdir -p "$OUT"
 ok()  { pass=$((pass + 1)); }
 bad() { fail=$((fail + 1)); echo "FAIL $1: $2"; }
 
-# assemble ASM -> S19; listing alongside
-assemble() {
-    lwasm -9 -f srec --list="${2%.s19}.lst" -o "$2" "$1" 2>"$2.err"
+# build ASM ($1) as $2 (a path without extension), of kind $3: plain (an
+# S-record file, linked at $1000, where the harness is), flex (a .CMD,
+# linked at $0100) or os9 (a module: data at 0, -i, and objcopy09's
+# options from the "; OS9ARGS:" line); the listing is $2.lst.  as09 runs
+# in the source's directory, where INCLUDE finds harness.inc.
+build() {
+    local src=$1 out=$2 kind=$3
+    (cd "$(dirname "$src")" && "$AS09" -o "$out.o" -l "$out.lst" \
+        "$(basename "$src")") >"$out.err" 2>&1 || return 1
+    case $kind in
+    plain)
+        # (len_ops.asm is absolute, at $1000 already: no -T)
+        if grep -q '^	ORG	' "$src"; then
+            "$LD09" -o "$out.out" "$out.o" >>"$out.err" 2>&1
+        else
+            "$LD09" -T1000 -o "$out.out" "$out.o" >>"$out.err" 2>&1
+        fi && "$OBJCOPY09" -O srec "$out.out" "$out.s19" >>"$out.err" 2>&1 ;;
+    flex)
+        "$LD09" -T100 -o "$out.out" "$out.o" >>"$out.err" 2>&1 &&
+            "$OBJCOPY09" -O flex "$out.out" "$out.cmd" >>"$out.err" 2>&1 ;;
+    os9)
+        # shellcheck disable=SC2046
+        "$LD09" -i -o "$out.out" "$out.o" >>"$out.err" 2>&1 &&
+            "$OBJCOPY09" -O os9 $(sed -n 's/^; OS9ARGS: *//p' "$src") \
+                "$out.out" "$out.mod" >>"$out.err" 2>&1 ;;
+    esac
 }
 
 # compare actual file $2 with expected $3; name $1
@@ -31,25 +60,26 @@ check_diff() {
     return 1
 }
 
-# (address, bytes) of each instruction from LEN_BEGIN up to LEN_END, from an
-# lwasm listing ($1 = listing) or a sim6809 -t trace ($1 = trace)
+# (address, bytes) of each instruction from LEN_BEGIN up to LEN_END, from
+# a sim6809 -t trace ($1 = trace), or from an as09 listing (as_pairs: the
+# line number, the address, then the bytes, in fields, before the tab)
 len_pairs() {
     awk -v b="$2" -v e="$3" '$1 ~ /^[0-9A-F][0-9A-F][0-9A-F][0-9A-F]$/ &&
         $2 ~ /^[0-9A-F]+$/ && $1 >= b && $1 < e { print $1, $2 }' "$1"
 }
-
-# (address, cycles) of each instruction from LEN_BEGIN up to LEN_END: from
-# an lwasm listing with PRAGMA c ($1 = listing; "[4+3]" is 7, and counts
-# lwasm can't know, "[5+?]", are left out), or from a sim6809 -t trace ($1
-# = trace; the difference between one line's CYC= and the next one's)
-cyc_listing() {
-    awk -v b="$2" -v e="$3" '$1 ~ /^[0-9A-F][0-9A-F][0-9A-F][0-9A-F]$/ &&
-        $2 ~ /^[0-9A-F]+$/ && $1 >= b && $1 < e &&
-        match($0, /\[[0-9]+(\+[0-9]+)?\]/) {
-            n = split(substr($0, RSTART + 1, RLENGTH - 2), p, "+")
-            print $1, p[1] + (n > 1 ? p[2] : 0)
-        }' "$1"
+as_pairs() {
+    awk -v b="$2" -v e="$3" '{
+        split($0, part, "\t"); n = split(part[1], f, " ")
+        if (n < 3 || f[2] !~ /^[0-9A-F][0-9A-F][0-9A-F][0-9A-F]$/) next
+        bytes = ""
+        for (i = 3; i <= n; i++) { t = f[i]; gsub(/>/, "", t); bytes = bytes t }
+        if (bytes ~ /^[0-9A-F]+$/ && f[2] >= b && f[2] < e) print f[2], bytes
+    }' "$1"
 }
+
+# (address, cycles) of each instruction from LEN_BEGIN up to LEN_END, from
+# a sim6809 -t trace ($1 = trace; the difference between one line's CYC=
+# and the next one's)
 cyc_trace() {
     awk -v b="$2" -v e="$3" '$1 ~ /^[0-9A-F][0-9A-F][0-9A-F][0-9A-F]$/ &&
         match($0, /CYC=[0-9]+$/) {
@@ -59,52 +89,49 @@ cyc_trace() {
         }' "$1"
 }
 
-# sim test: assemble, run, compare stdout+rc with .out.  Optional first-line
+# sim test: build, run, compare stdout+rc with .out.  Optional first-line
 # "; SIMARGS: ..." passes extra simulator options.  os9_*.asm files are OS-9
-# modules: assembled with -f os9 and run with --os9.  Files whose listing has
-# LEN_BEGIN/LEN_END also get the trace-vs-listing instruction length check.
+# modules, run with --os9; flex_*.asm FLEX commands, run with --flex.  A
+# file whose listing has LEN_BEGIN/LEN_END also gets the instruction checks:
+# the trace's lengths against as09's listing, its cycles against
+# len_ops.cyc (made by mkcycles.sh from lwasm's listing).
 sim_one() {    # $1 = asm, $2 = expected .out
-    local name s19 lst args b e
+    local name base prog args kind b e
     name=sim/$(basename "$1" .asm)
-    s19=$OUT/$(basename "$1" .asm).s19
-    lst=${s19%.s19}.lst
+    base=$OUT/$(basename "$1" .asm)
     args=$(sed -n '1s/^; SIMARGS: *//p' "$1")
     case $(basename "$1") in
-    os9_*)      # OS-9 module tests: assembled with -f os9, run with --os9
-        if ! lwasm -9 -f os9 --list="$lst" -o "$s19" "$1" 2>"$s19.err"; then
-            bad "$name" "lwasm failed"; cat "$s19.err"; return
-        fi
-        args="--os9 $args" ;;
-    flex_*)     # FLEX tests: S-records converted to a .CMD file, run with --flex
-        if ! assemble "$1" "$s19" || ! "$BUILD/srec2flex" "$s19" "${s19%.s19}.cmd" 2>>"$s19.err"; then
-            bad "$name" "lwasm or srec2flex failed"; cat "$s19.err"; return
-        fi
-        s19=${s19%.s19}.cmd
-        args="--flex $args" ;;
-    *)
-        if ! assemble "$1" "$s19"; then bad "$name" "lwasm failed"; cat "$s19.err"; return; fi ;;
+    os9_*)  kind=os9; prog=$base.mod; args="--os9 $args" ;;
+    flex_*) kind=flex; prog=$base.cmd; args="--flex $args" ;;
+    *)      kind=plain; prog=$base.s19 ;;
     esac
-    b=$(awk '/LEN_BEGIN/ { print $1; exit }' "$lst")
-    e=$(awk '/LEN_END/ { print $1; exit }' "$lst")
+    if ! build "$1" "$base" $kind; then
+        bad "$name" "as09, ld09 or objcopy09 failed"; cat "$base.err"; return
+    fi
+    b=$(awk '$NF == "LEN_BEGIN" { print $2; exit }' "$base.lst")
+    e=$(awk '$NF == "LEN_END" { print $2; exit }' "$base.lst")
     [ -n "$b" ] && args="$args -t"
     # shellcheck disable=SC2086
-    "$SIM" $args "$s19" </dev/null >"$s19.stdout" 2>"$s19.stderr"
-    echo "rc=$?" >>"$s19.stdout"
-    check_diff "$name" "$s19.stdout" "$2" || return
+    "$SIM" $args "$prog" </dev/null >"$base.stdout" 2>"$base.stderr"
+    echo "rc=$?" >>"$base.stdout"
+    check_diff "$name" "$base.stdout" "$2" || return
     if [ -n "$b" ]; then
-        len_pairs "$lst" "$b" "$e" >"$s19.want"
-        len_pairs "$s19.stderr" "$b" "$e" >"$s19.got"
-        if [ ! -s "$s19.want" ]; then bad "$name" "no instructions in listing range"; return; fi
-        check_diff "$name (lengths)" "$s19.got" "$s19.want" || return
-        echo "  $name: $(wc -l <"$s19.want") instructions match the lwasm listing"
-        if grep -q '^[0-9A-F]\{4\} .*\[[0-9]' "$lst"; then   # PRAGMA c
-            cyc_listing "$lst" "$b" "$e" >"$s19.cwant"
-            # only the instructions lwasm gives a fixed count for
-            cyc_trace "$s19.stderr" "$b" "$e" |
-                awk 'NR == FNR { want[$1] = 1; next } $1 in want' "$s19.cwant" - >"$s19.cgot"
-            check_diff "$name (cycles)" "$s19.cgot" "$s19.cwant" || return
-            echo "  $name: $(wc -l <"$s19.cwant") instructions take the cycles lwasm lists"
+        as_pairs "$base.lst" "$b" "$e" >"$base.want"
+        len_pairs "$base.stderr" "$b" "$e" >"$base.got"
+        if [ ! -s "$base.want" ]; then bad "$name" "no instructions in listing range"; return; fi
+        check_diff "$name (lengths)" "$base.got" "$base.want" || return
+        echo "  $name: $(wc -l <"$base.want") instructions match the as09 listing"
+        # the cycles, in order, against len_ops.cyc's (its "?"s left out)
+        cyc_trace "$base.stderr" "$b" "$e" | awk '{ print $2 }' >"$base.cgot"
+        grep -v '^#' "$ROOT/tests/len_ops.cyc" | cut -f1 >"$base.cwant"
+        if [ "$(wc -l <"$base.cgot")" -ne "$(wc -l <"$base.cwant")" ]; then
+            bad "$name (cycles)" "len_ops.cyc doesn't match the program: run mkcycles.sh"
+            return
         fi
+        paste "$base.cwant" "$base.cgot" | awk '$1 != "?" { print $1 }' >"$base.cw"
+        paste "$base.cwant" "$base.cgot" | awk '$1 != "?" { print $2 }' >"$base.cg"
+        check_diff "$name (cycles)" "$base.cg" "$base.cw" || return
+        echo "  $name: $(wc -l <"$base.cw") instructions take the cycles in len_ops.cyc"
     fi
     ok
 }

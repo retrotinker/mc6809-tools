@@ -4,7 +4,6 @@
 ; bytes, a whole sector, zero-padded); errors; rename; delete; and a file
 ; closed with nothing written is removed.  The FCB's function code is
 ; byte 0, its error byte 1, and FMS clears Z for an error.
-	PRAGMA	6809
 PUTCHR	EQU	$CD18
 PCRLF	EQU	$CD24
 OUTDEC	EQU	$CD39
@@ -12,55 +11,55 @@ OUTHEX	EQU	$CD3C
 WARMS	EQU	$CD03
 FMS	EQU	$D406
 FMSCLS	EQU	$D403
-	ORG	$0100
-START	LDX	#FCB		; (a file a failed run left goes)
+	ENTRY	START
+START	LDX	#FCBLK		; (a file a failed run left goes)
 	LBSR	NAME1
 	LDA	#12
 	LBSR	CALL
-	LDX	#FCB
+	LDX	#FCBLK
 	LBSR	NAME2
 	LDA	#12
 	LBSR	CALL
 	LBSR	NAME1		; open for write, "A    B" CR, close
 	LDA	#2
 	LBSR	CALL
-	LBNE	FAIL
+	LBNE	FAILED
 	LEAY	TEXT,PCR
 W1	LDA	,Y+
 	BEQ	W2
 	CLR	,X		; (function 0: the next byte)
 	JSR	FMS
-	LBNE	FAIL
+	LBNE	FAILED
 	BRA	W1
 W2	LDA	#4
 	LBSR	CALL
-	LBNE	FAIL
+	LBNE	FAILED
 	LBSR	NAME1		; open for write again: error 3 (exists)
 	LDA	#2
 	LBSR	CALL
-	LBEQ	FAIL
+	LBEQ	FAILED
 	LDA	1,X
 	CMPA	#3
-	LBNE	FAIL
+	LBNE	FAILED
 	LBSR	NAME1		; open for read: the text, expanded
 	LDA	#1
 	LBSR	CALL
-	LBNE	FAIL
+	LBNE	FAILED
 R1	JSR	FMS
 	BNE	R2
 	JSR	PUTCHR
 	BRA	R1
 R2	LDA	1,X		; error 8 at the end
 	CMPA	#8
-	LBNE	FAIL
+	LBNE	FAILED
 	LDA	#5		; rewind, then binary: raw bytes
 	LBSR	CALL
-	LBNE	FAIL
+	LBNE	FAILED
 	LDA	#$FF
 	STA	59,X
 	LDB	#4
 R3	JSR	FMS
-	LBNE	FAIL
+	LBNE	FAILED
 	PSHS	A,X
 	TFR	S,X
 	JSR	OUTHEX
@@ -94,42 +93,42 @@ RN	LDA	,U+
 	BNE	RN
 	LDA	#13
 	LBSR	CALL
-	LBNE	FAIL
+	LBNE	FAILED
 	LBSR	NAME1		; the old name: error 4
 	LDA	#1
 	LBSR	CALL
-	LBEQ	FAIL
+	LBEQ	FAILED
 	LDA	1,X
 	CMPA	#4
-	LBNE	FAIL
+	LBNE	FAILED
 	LBSR	NAME2		; delete; again: error 4
 	LDA	#12
 	LBSR	CALL
-	LBNE	FAIL
+	LBNE	FAILED
 	LDA	#12
 	LBSR	CALL
-	LBEQ	FAIL
+	LBEQ	FAILED
 	LBSR	NAME1		; opened for write, closed empty: gone
 	LDA	#2
 	LBSR	CALL
-	LBNE	FAIL
+	LBNE	FAILED
 	LDA	#4
 	LBSR	CALL
 	LBSR	NAME1
 	LDA	#1
 	LBSR	CALL
-	LBEQ	FAIL
+	LBEQ	FAILED
 	JSR	FMSCLS
 	LDB	#42
 	JMP	WARMS
-FAIL	LDB	#99
+FAILED	LDB	#99
 	JMP	WARMS
 CALL	STA	,X		; FMS function A on the FCB at X
 	JMP	FMS
 NAME1	LEAU	N1,PCR		; the FCB's name: FLXTST1.TXT, drive 0
 	BRA	NAME
 NAME2	LEAU	N2,PCR		; or FLXTST2.TXT
-NAME	LDX	#FCB
+NAME	LDX	#FCBLK
 	CLR	2,X		; (not open)
 	CLR	3,X
 	LEAY	4,X
@@ -148,5 +147,5 @@ N2	FCC	"FLXTST2"
 TEXT	FCC	"A    B"
 	FCB	13,0
 COUNT	RMB	2
-FCB	RMB	320
-	END	START
+FCBLK	RMB	320
+	END

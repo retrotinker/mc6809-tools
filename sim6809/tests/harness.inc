@@ -1,6 +1,7 @@
 ; Shared harness for sim6809 self-tests.
 ;
-; A test file INCLUDEs this, defines MAIN, and ends with "END H_START".
+; A test file INCLUDEs this first, defines MAIN, and ends with END; the
+; runner links it at $1000 (ld09 -T1000), where H_START, the entry, is.
 ; MAIN runs with S=$8000 and finishes with JMP DONE, which exits with
 ; status = total number of failed checks.
 ;
@@ -13,8 +14,7 @@ IO_GETCH	EQU	$FF01
 IO_EXIT	EQU	$FF02
 IO_DEC	EQU	$FF04
 
-	PRAGMA	6809
-	ORG	$1000
+	ENTRY	H_START
 H_START	LDS	#$8000
 	CLR	H_FAILS
 	JMP	MAIN
