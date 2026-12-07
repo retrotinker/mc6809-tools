@@ -5,7 +5,8 @@ Summary:        Assembler, linker, librarian and binary utilities for the Motoro
 
 # dev86's tools are GPL-2.0-or-later (ar09 GPL-1.0-or-later, the a.out
 # header LGPL-2.0-or-later); objcopy09 is GPL-2.0-only
-License:        GPL-2.0-or-later AND GPL-1.0-or-later AND LGPL-2.0-or-later AND GPL-2.0-only
+%global tools_license GPL-2.0-or-later AND GPL-1.0-or-later AND LGPL-2.0-or-later AND GPL-2.0-only
+License:        %{tools_license}
 URL:            https://github.com/retrotinker/mc6809-tools
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1:        %{name}.rpmlintrc
@@ -29,14 +30,17 @@ bcc09 C compiler and the plm09 PL/M compiler use them. They are derived
 from the 6809 tools of Bruce Evans' C compiler, as dev86 has them.
 
 %package doc
-Summary:        The user's manual for mc6809-tools
+Summary:        The user's manuals for mc6809-tools and sim6809
+# (sim6809's manual is MIT, as sim6809 is)
+License:        %{tools_license} AND MIT
 BuildArch:      noarch
 
 %description doc
 The mc6809-tools User's Manual, as a PDF: the assembler, modules and
 libraries, linking, the direct page, converting programs for the Color
 Computer, Dragon, OS-9 and FLEX, and linker scripts, with worked
-examples (a program in ROM among them), and the manual pages.
+examples (a program in ROM among them), and the manual pages; and the
+sim6809 manual.
 
 %package -n sim6809
 Summary:        Headless Motorola 6809 simulator with OS-9 and FLEX environments
@@ -90,15 +94,15 @@ srec2flex, which converts S-records to FLEX binary (.CMD) files.
 
 %files -n sim6809
 %license sim6809/LICENSE
-%doc sim6809/README.md sim6809/docs/sim6809.pdf
+%doc sim6809/README.md
 %{_bindir}/sim6809
 %{_bindir}/srec2flex
 %{_mandir}/man1/sim6809.1*
 %{_mandir}/man1/srec2flex.1*
 
 %files doc
-%license COPYING
-%doc doc/mc6809-tools-manual.pdf
+%license COPYING sim6809/LICENSE
+%doc doc/mc6809-tools-manual.pdf sim6809/docs/sim6809.pdf
 
 %changelog
 * Mon Dec 07 2026 John W. Linville <linville@tuxdriver.com> - 1.1.0-1
