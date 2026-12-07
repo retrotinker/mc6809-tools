@@ -28,7 +28,7 @@ back to the dev86 import of 2009).
 
 ## Version, releases and packaging
 
-- Version 1.0.0 (`VERSION` in the Makefile and `mc6809-tools.spec`).
+- Version 1.1.0 (`VERSION` in the Makefile and `mc6809-tools.spec`).
   Open work is in `TODO`.
 - A release bumps `VERSION`, the spec (with a `%changelog` entry) and every
   man page's `.TH` (`tests/man.sh` checks they name `mc6809-tools VERSION`),

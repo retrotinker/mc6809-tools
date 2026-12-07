@@ -1,5 +1,5 @@
 Name:           mc6809-tools
-Version:        1.0.0
+Version:        1.1.0
 Release:        1%{?dist}
 Summary:        Assembler, linker, librarian and binary utilities for the Motorola 6809
 
@@ -74,6 +74,13 @@ examples (a program in ROM among them), and the manual pages.
 %doc doc/mc6809-tools-manual.pdf
 
 %changelog
+* Mon Dec 07 2026 John W. Linville <linville@tuxdriver.com> - 1.1.0-1
+- The mc6809-tools User's Manual (PDF), in the new noarch subpackage
+  mc6809-tools-doc, which mc6809-tools Recommends
+- as09: a comment line starting with * in the first column is quiet (it
+  was printed, as if it were a warning); SETDP takes effect from its
+  line on (each pass began with the direct page the last one ended with)
+
 * Mon Dec 07 2026 John W. Linville <linville@tuxdriver.com> - 1.0.0-1
 - First release: the assembler, linker, librarian and binary utilities
   of bcc09 1.0.1, as a project of their own
