@@ -1,0 +1,11 @@
+*.o
+.*.swp
+ar/ar09
+as/as09
+ld/ld09
+ld/objdump09
+ld/objcopy09
+tests/out/
+tests/prefix.tmp/
+!tests/ref/*.o
+rpmbuild/

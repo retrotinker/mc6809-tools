@@ -1,0 +1,15 @@
+00009             0002> 	zmb	3
+*****                                   ^opcode expected
+00010             0002> 	foo
+*****                              ^opcode expected
+00011             0002> bar	3
+*****                           ^opcode expected
+00009             0002> 	zmb	3
+*****                                   ^opcode expected
+00010             0002> 	foo
+*****                              ^opcode expected
+00011             0002> bar	3
+*****                           ^opcode expected
+
+00003 errors
+00000 warnings

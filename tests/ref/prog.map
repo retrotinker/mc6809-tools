@@ -1,0 +1,37 @@
+crt0            +crt0.o
+main            +main.o
+control         +control.o
+ptr             +ptr.o
+Section         Address  Size     Load
+.text           00001000 0000025c
+    00001000 00000015 crt0.o(LOC0)
+    00001018 00000034 main.o(LOC0)
+    0000104c 00000121 control.o(LOC0)
+    00001170 000000ce ptr.o(LOC0)
+    00001240 0000001b ptr.o(LOC1)
+.data           0000125c 0000004c
+    0000125c 0000001a ptr.o(LOC3)
+    00001278 00000008 main.o(COMMON3)
+    00001280 00000028 ptr.o(COMMON3)
+
+                crt0                  stop  0  00001013  r
+                crt0                 __end  3  000012a8  R
+                crt0                    go  0  00001010  r
+                crt0               __edata  3  00001278  R
+                crt0                 clear  0  00001007  r
+                crt0                 start  0  00001000  R N
+                main                 _main  0  00001018  R
+                main               _result  3  00001278  R C
+             control             _gotoloop  0  0000113d  R
+             control                _loops  0  0000109f  R
+             control               _select  0  0000104c  R
+                 ptr              _strlen1  0  00001170  R
+                 ptr                 _grid  3  00001280  R C
+                 ptr                 _copy  0  0000118a  R
+                 ptr                   _ip  3  00001274  R
+                 ptr                  _tab  3  0000125c  R
+                 ptr                 _msgs  3  0000126e  R
+                 ptr                  _sum  0  000011a4  R
+                 ptr                  _buf  3  00001298  R C
+                 ptr                 _ptrs  0  000011cc  R
+                 ptr                  _msg  3  0000126c  R

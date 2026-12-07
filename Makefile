@@ -1,0 +1,55 @@
+VERSION=1.0.0
+
+PREFIX=/usr/local
+MANDIR=$(PREFIX)/share/man
+
+DIRS=ar as ld
+
+.PHONY: all check clean install rpm srpm FORCE
+
+all: $(DIRS)
+	for i in $^ ;\
+	do \
+		$(MAKE) PREFIX=$(PREFIX) VERSION=$(VERSION) -C $$i || exit 1 ;\
+	done
+
+# regression tests: compare outputs with the references in tests/ref;
+# and the man pages: each formats cleanly and names every option
+check: all
+	tests/run.sh
+	tests/man.sh
+
+clean: $(DIRS)
+	for i in $^ ;\
+	do \
+		$(MAKE) PREFIX=$(PREFIX) -C $$i clean || exit 1 ;\
+	done
+	rm -rf rpmbuild tests/out
+
+install: $(DIRS)
+	for i in $^ ;\
+	do \
+		$(MAKE) PREFIX=$(PREFIX) VERSION=$(VERSION) -C $$i install \
+			|| exit 1 ;\
+	done
+	install -d $(DESTDIR)$(MANDIR)/man1
+	install -m 644 doc/man/*.1 $(DESTDIR)$(MANDIR)/man1
+
+# Fedora RPMs, in rpmbuild/.  The tarball is the release tag v$(VERSION),
+# the same files as the GitHub archive the spec's Source0 names, or HEAD
+# while VERSION isn't tagged yet; the spec itself comes from the work tree.
+RPMTOP=$(CURDIR)/rpmbuild
+TARBALL=$(RPMTOP)/SOURCES/mc6809-tools-$(VERSION).tar.gz
+RPMTREE=$(shell git rev-parse -q --verify refs/tags/v$(VERSION) >/dev/null && echo v$(VERSION) || echo HEAD)
+
+$(TARBALL): FORCE
+	mkdir -p $(RPMTOP)/SOURCES
+	@echo "mc6809-tools-$(VERSION).tar.gz from $(RPMTREE)"
+	git archive --format=tar.gz --prefix=mc6809-tools-$(VERSION)/ -o $@ $(RPMTREE)
+
+rpm: $(TARBALL)
+	rm -rf $(RPMTOP)/RPMS $(RPMTOP)/SRPMS
+	rpmbuild -ba --define "_topdir $(RPMTOP)" mc6809-tools.spec
+
+srpm: $(TARBALL)
+	rpmbuild -bs --define "_topdir $(RPMTOP)" mc6809-tools.spec

@@ -1,0 +1,69 @@
+00001                   ; start-up code for programs run on sim6809: set the stack, clear the
+00002                   ; BSS, call main, and exit with the low byte of its result; and routines
+00003                   ; for C that use the simulator's I/O block at $FF00 (libc's crt0 and
+00004                   ; exit() are for programs with a loader to return to); it also runs code
+00005                   ; built with -Mo (OS-9's data model) that calls only helpers that keep U
+00006                   
+00007             FF00  io_out	equ	$ff00		; write a character
+00008             FF02  io_exit	equ	$ff02		; stop, with this exit status
+00009             FF04  io_numh	equ	$ff04		; high byte of a number to print
+00010             FF05  io_numl	equ	$ff05		; low byte: print the number
+00011                   
+00012 0000              	.data			; the linker defines these in the data segment,
+00013                   	import	__edata		; so they must be imported there
+00014                   	import	__end
+00015 0000              	loc	5		; (and these in segment 5)
+00016                   	import	__seg5DL
+00017                   	import	__seg5DH
+00018                   
+00019 0000              	.text
+00020                   	entry	start
+00021                   	import	_main
+00022 0000 10CE   7F00  start:	lds	#$7f00
+00023 0004   CE   0000  	ldu	#0		; (code built with -Mo reaches data through U:
+00024                   				; with U 0, as the linker placed it)
+00025 0007   8E   0000> 	ldx	#__edata
+00026 000A   8C   0000> clear:	cmpx	#__end
+00027 000D   24     04  	bhs	clear2
+00028 000F   6F     80  	clr	,x+
+00029 0011   20     F7  	bra	clear
+00030 0013   8E   0000> clear2:	ldx	#__seg5DL	; the init functions, as libc's start-up code
+00031 0016   8C   0000> init:	cmpx	#__seg5DH	; calls them (with -Mo, cc1 makes one to
+00032 0019   24     0D  	bhs	go		; store the addresses a module's data starts
+00033 001B   EC     81  	ldd	,x++		; with)
+00034 001D   27     F7  	beq	init
+00035 001F   34     10  	pshs	x
+00036 0021   AD98   FE  	jsr	[-2,x]
+00037 0024   35     10  	puls	x
+00038 0026   20     EE  	bra	init
+00039 0028   BD   0000> go:	jsr	_main
+00040 002B   1F     10  stop:	tfr	x,d		; main's result is in X
+00041 002D   F7   FF02  	stb	io_exit
+00042 0030   20     F9  	bra	stop
+00043                   
+00044                   ; putchar(c): write c
+00045                   	export	_putchar
+00046             0032> _putchar:
+00047 0032   1F     10  	tfr	x,d
+00048 0034   F7   FF00  	stb	io_out
+00049 0037   39         	rts
+00050                   
+00051                   ; putnum(n): print n as an unsigned decimal number and a newline
+00052                   	export	_putnum
+00053             0038> _putnum:
+00054 0038   BF   FF04  	stx	io_numh
+00055 003B   39         	rts
+
+Symbols:
+__edata                     3 0000 R I __end                       3 0000 R I 
+__seg5DH                    5 0000 R I __seg5DL                    5 0000 R I 
+_main                       0 0000 R I _putchar                    0 0032 R E 
+_putnum                     0 0038 R E clear                       0 000A R   
+clear2                      0 0013 R   go                          0 0028 R   
+init                        0 0016 R   io_exit                     0 FF02 A   
+io_numh                     0 FF04 A   io_numl                     0 FF05 A   
+io_out                      0 FF00 A   start                       0 0000 R N 
+stop                        0 002B R   
+
+00000 errors
+00000 warnings

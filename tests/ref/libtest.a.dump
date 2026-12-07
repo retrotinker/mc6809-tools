@@ -1,0 +1,123 @@
+ARCHIVEFILE 'libtest.a'
+OBJECTFILE 'control.o'
+MODULE  'control'
+BYTEPOS 0000004c
+BINLEN  00000121
+STRINGS 006f +0021
+VERSION 0.0
+SEG0 00000121
+
+SYMS 3
+SYM 0    000000f1 ..E.T _gotoloop
+SYM 1    00000053 ..E.T _loops
+SYM 2    00000000 ..E.T _select
+
+text	data	bss	dec	hex	filename
+289	0	0	289	121	libtest.a(control.o)
+
+BYTECODE
+SEG 0
+: 34 10 ec e4 20 29 8e 00  0a 35 a0 ec e4 c3 00 05  4....)...5......
+: ed e4 20 3b cc 00 00 a3  e4 ed e4 ec e4 58 49 ed  ...;.........XI.
+: e4 20 2c 8e 00 01 35 a0  cc 00 00 ed e4 20 20 83  ..,...5.........
+: 00 00 27 d2 83 00 01 27  d2 83 00 01 27 cd 83 00  ..'....'....'...
+: 05 27 d1 83 00 01 27 d3  83 00 5c 27 d6 20 d9 ae  .'....'...\'....
+: e4 35 a0 34 10 32 7a cc  00 00 ed e4 cc 00 00 ed  .5.4.2z.........
+: 64 20 1e ae 64 30 1d 26  02 20 0f ec 64 83 00 0a  d...d0.&....d...
+: 2f 02 20 13 ec e4 e3 64  ed e4 ec 64 c3 00 01 ed  /......d...d....
+: 64 ec 64 a3 66 2d dc 20  07 ec e4 c3 ff f9 ed e4  d.d.f-..........
+: ec e4 83 00 64 2e f2 cc  00 00 ed 62 ec 62 c3 00  ....d......b.b..
+: 01 ed 62 ec 62 a3 66 2d  f3 ec 62 c3 ff ff ed 62  ..b.b.f-..b....b
+: 83 00 00 2e 06 32 e9 00  00 20 02 20 ec cc 00 00  .....2..........
+: ed 64 ec 66 ed 62 20 1e  ec e4 27 07 ec e4 c3 00  .d.f.b....'.....
+: 01 20 03 cc 00 01 ed e4  ec 64 c3 00 01 ed 64 ec  .........d....d.
+: 62 c3 ff ff ed 62 ec 64  a3 62 2d dc ae e4 32 68  b....b.d.b-...2h
+: 39 34 16 cc 00 00 ed e4  32 7e cc 00 00 ed e4 32  94......2~.....2
+: e9 00 00 20 00 ec e4 e3  62 ed e4 ec 62 c3 00 01  ........b...b...
+: ed 62 a3 64 2c 06 32 e9  00 00 20 e9 ae e4 32 66  .b.d,.2.......2f
+: 39                                                9               
+
+ARCHIVEFILE 'libtest.a'
+OBJECTFILE 'ptr.o'
+MODULE  'ptr'
+BYTEPOS 0000008e
+BINLEN  00000103
+STRINGS 0245 +003d
+VERSION 0.0
+SEG0 000000ce
+SEG1 0000001b
+SEG3 0000001a
+
+SYMS 10
+SYM 0    00000000 ..E.T _strlen1
+SYM 1    00000018 ...ID _grid
+SYM 2    0000001a ..E.T _copy
+SYM 3    00000018 ..E.D _ip
+SYM 4    00000000 ..E.D _tab
+SYM 5    00000012 ..E.D _msgs
+SYM 6    00000034 ..E.T _sum
+SYM 7    00000010 ...ID _buf
+SYM 8    0000005c ..E.T _ptrs
+SYM 9    00000010 ..E.D _msg
+
+text	data	bss	dec	hex	filename
+233	26	40	299	12b	libtest.a(ptr.o)
+
+BYTECODE
+SEG 0
+SEG 3
+: 00 01 00 02 00 03 00 05  00 08 00 0d 00 15 00 22  ..............."
+SEG 1
+: 68 65 6c 6c 6f 2c 20 77  6f 72 6c 64 00           hello,.world.   
+SEG 3
+RELSZ 2
+DW SEG1
+SEG 1
+: 6f 6e 65 00                                       one.            
+SEG 3
+SEG 1
+: 74 77 6f 00                                       two.            
+SEG 3
+SEG 1
+: 74 68 72 65 65 00                                 three.          
+SEG 3
+DW SEG1+0x000d
+DW SEG1+0x0011
+DW SEG1+0x0015
+DW SEG3+0x0004
+SEG 0
+: 34 16 ae 62 af e4 20 06  ae e4 33 01 ef e4 e6 f4  4..b......3.....
+: 26 f6 ec e4 a3 62 1f 01  35 e0 34 10 20 00 ae 64  &....b..5.4....d
+: 33 01 ef 64 ee e4 31 41  10 af e4 e6 84 e7 c4 5d  3..d..1A.......]
+: 26 ec 35 a0 34 16 cc 00  00 ed e4 20 0c ae 62 33  &.5.4.........b3
+: 02 ef 62 ec e4 e3 84 ed  e4 ec 66 c3 ff ff ed 66  ..b.......f....f
+: c3 00 01 83 00 00 2e e5  ae e4 35 e0 32 7e 8e     ..........5.2~. 
+DW SEG3+0x0006
+: af e4 32 7e 30 62 af e4  ae e4 ae 94 bf           ..2~0b.......   
+DW _grid+0x000c
+: ae 62 fe                                          .b.             
+DW SEG3+0x0018
+: ae 1e af 42 be                                    ...B.           
+DW SEG3+0x0016
+: 34 10 8e                                          4..             
+DW _buf
+: bd                                                .               
+DW SEG0+0x001a
+: 32 62 be                                          2b.             
+DW SEG3+0x0010
+: bd                                                .               
+DW SEG0
+: 32 7e 34 10 cc 00 08 34  06 8e                    2~4....4..      
+DW SEG3
+: bd                                                .               
+DW SEG0+0x0034
+: 32 62 af 62 35 10 ce                              2b.b5..         
+DW SEG3
+: 34 40 ec 66 a3 e1 34 01  24 04 40 50 82 00 44 56  4@.f..4.$.@P..DV
+: 35 01 24 04 40 50 82 00  e3 e1 30 8b 1f 10 f3     5.$.@P....0.... 
+DW _grid+0x000c
+: fb                                                .               
+DW _buf
+: 89 00 1f 01 35 e0                                 ....5.          
+SEG 3
+

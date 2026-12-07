@@ -1,0 +1,10 @@
+Section         Address  Size     Load
+.text           00001000 0000000c
+    00001000 00000007 l15use.o(LOC0)
+    00001008 00000001 l15def.o(LOC0)
+.data           0000100c 00000008
+    0000100c 00000005 l15def.o(LOC15)
+
+              l15use                 start  0  00001000  R N
+              l15def                     f  0  00001008  R
+              l15def                  last  f  00001010  R
