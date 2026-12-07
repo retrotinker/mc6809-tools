@@ -3,3 +3,4 @@
   before libraries are searched); ld01 has the same
 - A user's manual (as mc6801-tools has), with the linker scripts
   explained at more length than ld09(1) can
+- absorb sim6809 project into this one
