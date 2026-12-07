@@ -36,7 +36,7 @@ architecture, MMIO and exit statuses.
 
 ## Version, releases and packaging
 
-- Version 1.1.0 (`VERSION` in the Makefile and `mc6809-tools.spec`).
+- Version 2.0.0 (`VERSION` in the Makefile and `mc6809-tools.spec`).
   Open work is in `TODO`.
 - A release bumps `VERSION`, the spec (with a `%changelog` entry) and every
   man page's `.TH`, sim6809's two included (`tests/man.sh` checks they name
