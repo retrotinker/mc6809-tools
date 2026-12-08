@@ -117,6 +117,10 @@ struct modstruct *modptr;
 		    /* (a symbol no module defines, such as __end, which ld09
 		       provides: its module is only the first to import it) */
 		    && !((symptr->flags & (E_MASK | I_MASK)) == I_MASK
-			 && symptr->value == 0))
+			 && symptr->value == 0)
+		    /* (an import the script assigns: its definer would be a
+		       second definition) */
+		    && !(symptr->modptr != modptr
+			 && script_assigns(symptr->name)))
 			linkrefs(symptr->modptr);
 }

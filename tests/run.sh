@@ -285,6 +285,20 @@ rm -f endlib.a
 link endimp	-m -M endmain.o endlib.a
 link keepcom	-m -M -S keepcom.ld endmain.o endlib.a
 rm -f endlib.a
+# a symbol the script (or -A) assigns satisfies an import: the module
+# that defines it too isn't linked for it, from a library or named on
+# the command line; one linked for another symbol is an error
+for f in asgmain asgmain2 asgdef; do
+	"$AS" -o $f.o $f.s > /dev/null 2>&1 || echo "$f.s doesn't assemble"
+done >> scripts-as.result
+rm -f asglib.a
+"$AR" rc asglib.a asgdef.o > /dev/null 2>&1
+link asg-lib	-m -M -S asg.ld asgmain.o asglib.a
+link asg-obj	-m -S asg.ld asgmain.o asgdef.o
+link asg-A	-m -T1000 -A value=0x4000 asgmain.o asglib.a
+"$OD" -n asg-lib.out | grep -w value > asg-lib.nm
+link err-asg	-S asg.ld asgmain2.o asglib.a
+rm -f asglib.a asgmain.o asgmain2.o asgdef.o
 
 # a ROM: MEMORY, AT>, NOLOAD, KEEP, FILL, BYTE, WORD, ASSERT, INCLUDE,
 # the __name_load symbols, and S-record and Intel hex output; and ld09(1)'s

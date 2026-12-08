@@ -123,8 +123,12 @@ architecture, MMIO and exit statuses.
   n's input went (an error if it isn't in one place), so a script needs
   nothing for bcc09's start-up code but segment 5 in a statement of its
   own.
-- Known limitation (TODO): a library member defining a symbol a script
-  assigns is linked, then rejected.
+- A symbol a script (or `-A`) assigns plainly satisfies imports before
+  modules are chosen: `linkrefs()` doesn't follow an import to a module
+  that defines it (`script_assigns()`), and the symbol is then written
+  with its first loaded importer (`ss->importer`); a definer linked for
+  another symbol is "defined by both" (`asg-*`, `err-asg`). ld01 has
+  the same.
 
 ## objdump09
 
@@ -162,7 +166,7 @@ architecture, MMIO and exit statuses.
 
 - `make check` runs `tests/run.sh`, which assembles, archives, links,
   dumps and converts the sources in `tests/src/` and `tests/scripts/` and
-  compares every result with the 500 reference files in `tests/ref/`;
+  compares every result with the 516 reference files in `tests/ref/`;
   `tests/man.sh`, which checks each man page formats without `groff -ww`
   warnings, names every option from its own lists (change a program's
   options, change both) and names the version (sim6809's pages too); and

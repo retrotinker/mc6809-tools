@@ -805,7 +805,10 @@ HELLO FROM ROM
 `symbol = expression;` defines a symbol, at the top level or inside a
 section (where `.` is the current address). `PROVIDE` defines one only
 if a module needs it and none defines it; `-A symbol=value` defines one
-from the command line. Where a script doesn't define them, `ld09` still
+from the command line. A symbol the script defines satisfies the
+modules that import it, so a module (a library member, or an object
+file) that defines it too isn't linked for it; if it is linked for
+something else, the two definitions are an error. Where a script doesn't define them, `ld09` still
 provides `__btext`, `__etext`, `__bdata`, `__edata` and `__end`, and the
 `__seg`*n* symbols, so start-up code works with any script.
 
@@ -920,9 +923,6 @@ starts from the reset vector, as the ROM example in
 
 - `as09` doesn't lengthen a short branch that doesn't reach; use the long
   form.
-- A library member that defines a symbol a linker script assigns is
-  linked, then rejected: the script's symbols would have to be known
-  before the libraries are searched.
 - The a.out programs `ld09` writes are 16-bit: code and data must fit
   below `$10000`.
 
