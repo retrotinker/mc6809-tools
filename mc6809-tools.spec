@@ -1,5 +1,5 @@
 Name:           mc6809-tools
-Version:        2.0.0
+Version:        2.1.0
 Release:        1%{?dist}
 Summary:        Assembler, linker, librarian and binary utilities for the Motorola 6809
 
@@ -107,6 +107,12 @@ srec2flex, which converts S-records to FLEX binary (.CMD) files.
 %doc doc/mc6809-tools-manual.pdf sim6809/docs/sim6809.pdf
 
 %changelog
+* Tue Dec 08 2026 John W. Linville <linville@tuxdriver.com> - 2.1.0-1
+- objdump09 -d disassembles the code: an executable's text segment and
+  each object module's location counters 0 and 1, with relocated
+  operands, addresses and branch targets by name, on sim6809's decoder
+  (whose MIT license the main package's License now names)
+
 * Mon Dec 07 2026 John W. Linville <linville@tuxdriver.com> - 2.0.0-1
 - sim6809, the 6809 simulator (a project of its own until now, its last
   version 1.3.0), is part of mc6809-tools, with its history, in the new
