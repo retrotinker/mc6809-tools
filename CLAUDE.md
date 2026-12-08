@@ -126,6 +126,22 @@ architecture, MMIO and exit statuses.
 - Known limitation (TODO): a library member defining a symbol a script
   assigns is linked, then rejected.
 
+## objdump09
+
+- `-d` (objdump01's, ported) disassembles an executable's text from
+  `__btext`, and counters 0 and 1 of each object module, collected in
+  `read_databytes()` (`dbyte()`, `drel()`: a relocation's text and
+  whether it is PC-relative). The decoding is sim6809's
+  (`sim6809/src/disasm.c`, built by `ld/Makefile` as `disasm.o` with
+  `-std=c11`): `dis6809_decode()` gives the operand as text before and
+  after a field (position, size, value), so a relocated field is shown
+  by name; a PC-relative one in a branch or `,PCR` without `-PC`.
+  Bytes whose instruction would cross a relocation that isn't its field,
+  an unloaded byte or a label are `fcb` (an improvement on objdump01).
+  `od-allops.result` checks every instruction of sim6809's generated
+  `len_ops` program against as09's listing, and that the disassembly
+  assembles back to the same bytes.
+
 ## objcopy09
 
 - Formats: binary, srec, ihex, cas, wav, decb, ddos, os9 (module; `-d`
@@ -146,7 +162,7 @@ architecture, MMIO and exit statuses.
 
 - `make check` runs `tests/run.sh`, which assembles, archives, links,
   dumps and converts the sources in `tests/src/` and `tests/scripts/` and
-  compares every result with the 487 reference files in `tests/ref/`;
+  compares every result with the 500 reference files in `tests/ref/`;
   `tests/man.sh`, which checks each man page formats without `groff -ww`
   warnings, names every option from its own lists (change a program's
   options, change both) and names the version (sim6809's pages too); and
@@ -193,4 +209,5 @@ architecture, MMIO and exit statuses.
 
 - GPL (COPYING): dev86's tools are GPL-2.0-or-later, `ar/ar.c`
   GPL-1.0-or-later, `ld/objcopy.c` and `ld/srec.c` GPL-2.0-only, and
-  `ld/x86_aout.h` LGPL-2.0-or-later; the spec's `License` names all four.
+  `ld/x86_aout.h` LGPL-2.0-or-later; the spec's `License` names all four,
+  and MIT for objdump09's disassembler (sim6809's `disasm.c`).

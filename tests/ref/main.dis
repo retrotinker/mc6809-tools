@@ -1,0 +1,22 @@
+DISASSEMBLY
+SEG 0
+0000  8e 00 0c        _main    ldx    #$000c
+0003  bd 00 00                 jsr    _loops
+0006  bf 00 00                 stx    _result
+0009  8e 00 01                 ldx    #$0001
+000c  bd 00 00                 jsr    _select
+000f  34 10                    pshs   x
+0011  8e 00 07                 ldx    #$0007
+0014  bd 00 00                 jsr    _select
+0017  1f 10                    tfr    x,d
+0019  e3 e1                    addd   ,s++
+001b  fd 00 00                 std    _result+$2
+001e  bd 00 00                 jsr    _ptrs
+0021  bf 00 00                 stx    _result+$4
+0024  fc 00 00                 ldd    _result
+0027  f3 00 00                 addd   _result+$2
+002a  f3 00 00                 addd   _result+$4
+002d  fd 00 00                 std    _result+$6
+0030  8e 00 00                 ldx    #$0000
+0033  39                       rts
+

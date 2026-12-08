@@ -1,0 +1,146 @@
+DISASSEMBLY
+SEG 0
+0000  34 16           _lops    pshs   a,b,x
+0002  ec e4                    ldd    ,s
+0004  ae 62                    ldx    2,s
+0006  31 66                    leay   6,s
+0008  bd 00 00                 jsr    ladd_b
+000b  fd 00 00                 std    _l3
+000e  bf 00 00                 stx    _l3+$2
+0011  ec e4                    ldd    ,s
+0013  ae 62                    ldx    2,s
+0015  31 66                    leay   6,s
+0017  bd 00 00                 jsr    lsub_b
+001a  fd 00 00                 std    _l3
+001d  bf 00 00                 stx    _l3+$2
+0020  ec e4                    ldd    ,s
+0022  ae 62                    ldx    2,s
+0024  31 66                    leay   6,s
+0026  bd 00 00                 jsr    lmul_b
+0029  fd 00 00                 std    _l3
+002c  bf 00 00                 stx    _l3+$2
+002f  ec e4                    ldd    ,s
+0031  ae 62                    ldx    2,s
+0033  31 66                    leay   6,s
+0035  bd 00 00                 jsr    ldiv_b
+0038  fd 00 00                 std    _l3
+003b  bf 00 00                 stx    _l3+$2
+003e  ec e4                    ldd    ,s
+0040  ae 62                    ldx    2,s
+0042  31 66                    leay   6,s
+0044  bd 00 00                 jsr    lmod_b
+0047  fd 00 00                 std    _l3
+004a  bf 00 00                 stx    _l3+$2
+004d  ec e4                    ldd    ,s
+004f  ae 62                    ldx    2,s
+0051  31 66                    leay   6,s
+0053  bd 00 00                 jsr    land_b
+0056  fd 00 00                 std    _l3
+0059  bf 00 00                 stx    _l3+$2
+005c  ec e4                    ldd    ,s
+005e  ae 62                    ldx    2,s
+0060  31 66                    leay   6,s
+0062  bd 00 00                 jsr    lor_b
+0065  fd 00 00                 std    _l3
+0068  bf 00 00                 stx    _l3+$2
+006b  ec e4                    ldd    ,s
+006d  ae 62                    ldx    2,s
+006f  31 66                    leay   6,s
+0071  bd 00 00                 jsr    leor_b
+0074  fd 00 00                 std    _l3
+0077  bf 00 00                 stx    _l3+$2
+007a  ec e4                    ldd    ,s
+007c  ae 62                    ldx    2,s
+007e  bd 00 00                 jsr    lneg_b
+0081  fd 00 00                 std    _l3
+0084  bf 00 00                 stx    _l3+$2
+0087  ec e4                    ldd    ,s
+0089  ae 62                    ldx    2,s
+008b  bd 00 00                 jsr    lcom_b
+008e  fd 00 00                 std    _l3
+0091  bf 00 00                 stx    _l3+$2
+0094  ec e4                    ldd    ,s
+0096  ae 62                    ldx    2,s
+0098  10 8e 00 04              ldy    #$0004
+009c  bd 00 00                 jsr    lsl_b
+009f  fd 00 00                 std    _l3
+00a2  bf 00 00                 stx    _l3+$2
+00a5  ec e4                    ldd    ,s
+00a7  ae 62                    ldx    2,s
+00a9  10 8e 00 04              ldy    #$0004
+00ad  bd 00 00                 jsr    lsr_b
+00b0  fd 00 00                 std    _l3
+00b3  bf 00 00                 stx    _l3+$2
+00b6  fc 00 00                 ldd    _ul
+00b9  be 00 00                 ldx    _ul+$2
+00bc  10 8e 00 03              ldy    #$0003
+00c0  bd 00 00                 jsr    lsru_b
+00c3  fd 00 00                 std    _ul
+00c6  bf 00 00                 stx    _ul+$2
+00c9  ec 66                    ldd    6,s
+00cb  ae 68                    ldx    8,s
+00cd  31 e4                    leay   ,s
+00cf  bd 00 00                 jsr    lcmp_b
+00d2  2f 0c                    ble    $00e0
+00d4  fc 00 00                 ldd    _l3
+00d7  fe 00 00                 ldu    _l3+$2
+00da  8e 00 00                 ldx    #_l3
+00dd  bd 00 00                 jsr    linc_b
+00e0  cc 00 00                 ldd    #$0000
+00e3  8e 00 00                 ldx    #$0000
+00e6  34 16                    pshs   a,b,x
+00e8  ec 64                    ldd    4,s
+00ea  ae 66                    ldx    6,s
+00ec  31 e4                    leay   ,s
+00ee  bd 00 00                 jsr    lcmp_b
+00f1  32 64                    leas   4,s
+00f3  26 0c                    bne    $0101
+00f5  fc 00 00                 ldd    _l3
+00f8  fe 00 00                 ldu    _l3+$2
+00fb  8e 00 00                 ldx    #_l3
+00fe  bd 00 00                 jsr    ldec_b
+0101  cc 00 00                 ldd    #$0000
+0104  8e 00 03                 ldx    #$0003
+0107  31 e4                    leay   ,s
+0109  bd 00 00                 jsr    lmul_b
+010c  35 e0                    puls   y,u,pc
+010e  fc 00 00        _conv    ldd    _i
+0111  1f 01                    tfr    d,x
+0113  5f                       clrb
+0114  49                       rola
+0115  c2 00                    sbcb   #$00
+0117  1d                       sex
+0118  fd 00 00                 std    _l3
+011b  bf 00 00                 stx    _l3+$2
+011e  fc 00 00                 ldd    _l1+$2
+0121  fd 00 00                 std    _i
+0124  fc 00 00                 ldd    _i
+0127  1e 01                    exg    d,x
+0129  cc 00 00                 ldd    #$0000
+012c  fd 00 00                 std    _l3
+012f  bf 00 00                 stx    _l3+$2
+0132  fc 00 00                 ldd    _i
+0135  1f 01                    tfr    d,x
+0137  5f                       clrb
+0138  49                       rola
+0139  c2 00                    sbcb   #$00
+013b  1d                       sex
+013c  34 16                    pshs   a,b,x
+013e  cc 00 01                 ldd    #$0001
+0141  8e 00 00                 ldx    #$0000
+0144  31 e4                    leay   ,s
+0146  bd 00 00                 jsr    lmul_b
+0149  32 64                    leas   4,s
+014b  fd 00 00                 std    _ul
+014e  bf 00 00                 stx    _ul+$2
+0151  fc 00 00                 ldd    _l1
+0154  be 00 00                 ldx    _l1+$2
+0157  1f 01                    tfr    d,x
+0159  5f                       clrb
+015a  49                       rola
+015b  c2 00                    sbcb   #$00
+015d  1d                       sex
+015e  1f 10                    tfr    x,d
+0160  1f 01                    tfr    d,x
+0162  39                       rts
+

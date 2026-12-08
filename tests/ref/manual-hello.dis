@@ -1,0 +1,9 @@
+DISASSEMBLY
+3000  30 8d 00 0c     start    leax   msg,pcr
+3004  a6 80           loop     lda    ,x+
+3006  27 06                    beq    done
+3008  ad 9f a0 02              jsr    [CHROUT]
+300c  20 f6                    bra    loop
+300e  39              done     rts
+300f  00                       fcb    $00
+

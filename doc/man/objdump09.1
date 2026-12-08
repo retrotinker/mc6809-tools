@@ -6,6 +6,7 @@ and executables
 .B objdump09
 .RB [ \-n | \-s ]
 .RB [ \-o ]
+.RB [ \-d ]
 .IR file ...
 .br
 .B nm09
@@ -35,6 +36,9 @@ make it do.
 By default it shows everything: an object file's module name, its
 symbols, its segments' sizes and its code, with the relocations; an
 executable's header (entry point, flags), sizes and symbols.
+With
+.BR \-d ,
+it disassembles the code too.
 .SH OPTIONS
 .TP
 .B \-n
@@ -68,6 +72,52 @@ does, with a total line for several files.
 With
 .BR \-n ,
 put the file's name before each symbol.
+.TP
+.B \-d
+After the rest, disassemble the code: an executable's text segment,
+from the address of its
+.BR __btext ,
+and location counters 0 and 1 of each object module (each member of a
+library).
+Each line has the address, the bytes, a label defined there, and the
+instruction as
+.BR as09 (1)
+writes it, in lower case.
+In an object module, an operand that
+.BR ld09 (1)
+fills in is shown as what it refers to: an imported symbol, or the
+module's nearest label at or before the address, as
+.IB label + $ n\fR.
+A PC-relative one (a long branch, or
+.BR ,PCR )
+is shown as its target.
+In an executable, an address, a branch's target or a
+.B ,PCR
+operand is shown by name where a symbol has that value.
+An extended address in page zero is written with
+.BR > ,
+as
+.BR as09 (1)
+would need.
+Bytes that aren't an instruction, or whose instruction would run past
+the code or into a label, are shown with
+.BR fcb ;
+a relocated word that isn't an operand with
+.B fdb
+(4 bytes,
+.BR .long ),
+with
+.B \-PC
+after a PC-relative one;
+a skipped area
+.RB ( RMB )
+with
+.BR rmb .
+The decoding is
+.BR sim6809 (1)'s,
+as its
+.B \-t
+trace shows instructions.
 .SH EXIT STATUS
 0, or 1 if no file is named.
 .SH SEE ALSO
@@ -75,4 +125,5 @@ put the file's name before each symbol.
 .BR as09 (1),
 .BR ld09 (1),
 .BR ar09 (1),
-.BR objcopy09 (1)
+.BR objcopy09 (1),
+.BR sim6809 (1)

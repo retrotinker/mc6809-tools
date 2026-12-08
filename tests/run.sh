@@ -385,6 +385,57 @@ done
 "$OD" -n prog.out > prog.nm 2>&1
 "$OD" -n main.o > main.o.nm 2>&1
 
+# objdump09 -d: object modules (relocated operands by name, data in
+# code) and an executable (labels, calls and branches by name)
+run disasm.as "$AS" -o disasm.o -l disasm.lst disasm.s
+"$AS" -u -o directuse.o directuse.s	# (__direct: "<name")
+for f in disasm modes crt0 main long directuse; do
+	"$OD" -d $f.o | sed -n '/^DISASSEMBLY/,$p' > $f.dis
+done
+rm -f directuse.o
+"$OD" -d prog.out | sed -n '/^DISASSEMBLY/,$p' > prog.dis
+
+# its decoding (sim6809's) must match as09's: every instruction in every
+# addressing mode (sim6809's generated len_ops program), at the addresses
+# and with the mnemonics in as09's listing; and the disassembly, assembled
+# again, must give the same bytes
+python3 -I "$top/sim6809/tests/gen_len_ops.py" > allops.s
+"$AS" -o allops.o -l allops.lst allops.s > /dev/null 2>&1
+awk '$NF == "LEN_BEGIN" { on = 1; next } $NF == "LEN_END" { on = 0 }
+	on && /^[0-9][0-9][0-9][0-9][0-9] [0-9A-F][0-9A-F][0-9A-F][0-9A-F] / {
+		n = split(substr($0, 25), s, "\t")
+		if (n >= 2) print substr($0, 7, 4), toupper(s[2]) }' \
+	allops.lst > allops.as
+begin=$(awk '$NF == "LEN_BEGIN" { print tolower($2) }' allops.lst)
+end=$(awk '$NF == "LEN_END" { print tolower($2) }' allops.lst)
+"$OD" -d allops.o | sed -n '/^DISASSEMBLY/,$p' > allops.dis
+awk -v b="$begin" -v e="$end" '/^[0-9a-f][0-9a-f][0-9a-f][0-9a-f]  / {
+		a = substr($0, 1, 4)
+		if (a == b) on = 1
+		if (a == e) on = 0
+		m = substr($0, 32, 6); sub(/ +$/, "", m)
+		if (on) print toupper(a), toupper(m) }' allops.dis > allops.od
+# (the program starts with ORG $1000: ,PCR to an address needs it)
+awk 'BEGIN { print "\tORG\t$1000" }
+	/^[0-9a-f][0-9a-f][0-9a-f][0-9a-f]  / && NR > 3 {
+		print "\t" substr($0, 32, 6) "\t" substr($0, 39) }' \
+	allops.dis > allops2.s
+"$AS" -o allops2.o allops2.s > allops2.err 2>&1
+"$OD" allops.o | sed -n '/^BYTECODE/,/^$/p' > allops.bc
+"$OD" allops2.o | sed -n '/^BYTECODE/,/^$/p' > allops2.bc
+{
+	echo "$(wc -l < allops.as) instructions"
+	diff allops.as allops.od
+	cat allops2.err
+	if cmp -s allops.bc allops2.bc; then
+		echo "assembled again: the same bytes"
+	else
+		echo "assembled again: different bytes"
+	fi
+} > od-allops.result
+rm -f allops.s allops.o allops.lst allops.as allops.od allops.dis \
+	allops2.s allops2.o allops2.err allops.bc allops2.bc
+
 # objcopy09: each output format, and separate data (-D), with the load
 # addresses given
 for f in binary srec ihex decb ddos cas wav flex; do
@@ -466,6 +517,7 @@ mkdir manual
 	"$LD" -T3000 -o hello hello.o > hello.ld.err 2>&1
 	"$OC" -O cas -n HELLO hello hello.cas > hello.oc.err 2>&1
 	"$OC" -O decb hello HELLO.BIN >> hello.oc.err 2>&1
+	"$OD" -d hello | sed -n '/^DISASSEMBLY/,$p' > hello.dis
 	"$AR" rc libio.a print.o newline.o > ar.err 2>&1
 	"$LD" -T3000 -m -o prog main.o -L. -lio > prog.map 2>&1
 	echo $? > prog.rc
@@ -505,16 +557,17 @@ PY
 	fi
 done > manual-insync.result
 # and the link map and module list it quotes: the ROM's regions and
-# sections, and the library link's modules
+# sections, and the library link's modules; and hello's disassembly
 python3 -I - "$top/doc/manual.md" manual-rom.map manual-prog.map manual-rom.run \
-	>> manual-insync.result <<'PY'
+	manual-hello.dis >> manual-insync.result <<'PY'
 import sys
 m = open(sys.argv[1]).read()
 rom = open(sys.argv[2]).read().split('\n\n               ')[0]
 prog = open(sys.argv[3]).read().strip()
 run = open(sys.argv[4]).read().strip()
+dis = open(sys.argv[5]).read().strip()
 for name, text in (("rom.map's layout", rom), ("prog.map", prog),
-                   ("rom.run's output", run)):
+                   ("rom.run's output", run), ("hello.dis", dis)):
     print(("ok   %s is in doc/manual.md" if text in m
            else "DIFF %s isn't in doc/manual.md") % name)
 PY

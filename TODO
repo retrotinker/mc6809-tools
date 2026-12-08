@@ -1,8 +1,6 @@
 - ld09: a library member that defines a symbol a linker script assigns
   is linked, then rejected (the script's symbols would have to be known
   before libraries are searched); ld01 has the same
-- objdump09 -d: disassemble with sim6809's table-driven disassembler
-  (src/disasm.c), as objdump01 shares sim6801's opcode table
 - sim6809: support the Hitachi 6309's instructions (from sim6809's own
   TODO; bcc09's 6309 code-generation option would need it, and as09 and
   objdump09 would need them too)

@@ -6,7 +6,8 @@ Summary:        Assembler, linker, librarian and binary utilities for the Motoro
 # dev86's tools are GPL-2.0-or-later (ar09 GPL-1.0-or-later, the a.out
 # header LGPL-2.0-or-later); objcopy09 is GPL-2.0-only
 %global tools_license GPL-2.0-or-later AND GPL-1.0-or-later AND LGPL-2.0-or-later AND GPL-2.0-only
-License:        %{tools_license}
+# (objdump09's disassembler is sim6809's, MIT)
+License:        %{tools_license} AND MIT
 URL:            https://github.com/retrotinker/mc6809-tools
 Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1:        %{name}.rpmlintrc
@@ -23,11 +24,12 @@ Recommends:     %{name}-doc = %{version}-%{release}
 
 %description
 The assembler (as09), linker (ld09, with linker scripts), librarian
-(ar09) and binary utilities (objdump09, nm09, size09, and objcopy09,
-which writes binary, S-record, Intel hex, cassette, Disk BASIC,
-DragonDOS, OS-9 module and FLEX files) for the Motorola MC6809, as the
-bcc09 C compiler and the plm09 PL/M compiler use them. They are derived
-from the 6809 tools of Bruce Evans' C compiler, as dev86 has them.
+(ar09) and binary utilities (objdump09, which also disassembles, nm09,
+size09, and objcopy09, which writes binary, S-record, Intel hex,
+cassette, Disk BASIC, DragonDOS, OS-9 module and FLEX files) for the
+Motorola MC6809, as the bcc09 C compiler and the plm09 PL/M compiler
+use them. They are derived from the 6809 tools of Bruce Evans' C
+compiler, as dev86 has them.
 
 %package doc
 Summary:        The user's manuals for mc6809-tools and sim6809

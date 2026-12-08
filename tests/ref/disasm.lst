@@ -1,0 +1,39 @@
+00001                   ; disasm.s - for objdump09 -d: every kind of relocated operand (imported,
+00002                   ; another counter's, PC-relative, direct page, indexed, indirect), and
+00003                   ; data in code (an illegal opcode, a skipped area, relocated words, an
+00004                   ; instruction cut short at the end of the counter)
+00005                   	import	ext, dpext
+00006 0000              	LOC	0
+00007 0000   8E   0000> start	ldx	#msg		; another counter's label
+00008 0003   CC   0003> 	ldd	#ext+3		; an import plus an offset
+00009 0006   96     00> 	lda	<dpext		; direct page
+00010 0008   BD   0000> 	jsr	ext		; extended
+00011 000B   AD9F 0000> 	jsr	[ext]		; extended indirect
+00012 000F   EC89 0000> 	ldd	ext,x		; 16-bit indexed
+00013 0013   308D 0000> 	leax	msg,pcr		; PC-relative, another counter
+00014 0017   318D 0000> 	leay	ext,pcr		; PC-relative, an import
+00015 001B   EE9D 0002> 	ldu	[msg+2,pcr]	; indirect PC-relative
+00016 001F   17   0000> 	lbsr	ext		; long branches out of the module
+00017 0022 1027   0003> 	lbeq	sub1
+00018 0026   20     D8  	bra	start		; a local branch
+00019 0028   8D     FE  	bsr	*		; to itself
+00020 002A   308D 000D  	leax	loop,pcr	; a local PC-relative label
+00021 002E   B6   0080  	lda	>$80		; extended, forced
+00022 0031          01  	fcb	$01		; not an instruction
+00023 0032          10  	fcb	$10,$01		; an illegal page 2 opcode
+00024 0034        0003  	rmb	3		; skipped
+00025 0037        0000> 	fdb	start		; relocated words that aren't operands
+00026 0039        0001> 	fdb	ext+1
+00027 003B          B6  loop	fcb	$b6		; LDA extended, cut short
+00028 0000              	LOC	1
+00029 0000          48  msg	fcc	"HI"
+00030 0002          00  	fcb	0
+00031 0003   39         sub1	rts
+
+Symbols:
+dpext                       0 0000 R I ext                         0 0000 R I 
+loop                        0 003B R   msg                         1 0000 R   
+start                       0 0000 R   sub1                        1 0003 R   
+
+00000 errors
+00000 warnings

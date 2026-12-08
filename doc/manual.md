@@ -27,7 +27,7 @@ They run on Linux and other Unix-like systems.
 | `as09` | Assembles a source file into a relocatable object module, or an absolute binary image |
 | `ld09` | Links object modules and libraries into a program, laid out by default or by a linker script |
 | `ar09` | Builds and maintains libraries of object modules |
-| `objdump09` | Shows what is in object files, libraries and programs; also installed as `nm09` and `size09` |
+| `objdump09` | Shows what is in object files, libraries and programs, and disassembles them; also installed as `nm09` and `size09` |
 | `objcopy09` | Writes a program as a machine loads it: a raw binary, S-records, Intel hex, a Disk BASIC (`LOADM`) file, a DragonDOS binary, a cassette image (`.cas` or `.wav`), an OS-9 module or a FLEX command |
 | `sim6809` | Runs 6809 programs with no display, for automated tests, with OS-9 and FLEX environments (see [Running programs](#running-programs)) |
 
@@ -552,6 +552,32 @@ text	data	bss	dec	hex	filename
 `objdump09` shows everything: an object module's segments, symbols and
 relocations, and its bytes; a program's header and symbols. With a
 library, it shows each member.
+
+`objdump09 -d` also disassembles the code: a program's text segment,
+from its `__btext`, or an object module's location counters 0 and 1.
+Each line is an address, the bytes, a label and the instruction, as
+as09 would take it back. `objdump09 -d hello` ends with:
+
+```
+DISASSEMBLY
+3000  30 8d 00 0c     start    leax   msg,pcr
+3004  a6 80           loop     lda    ,x+
+3006  27 06                    beq    done
+3008  ad 9f a0 02              jsr    [CHROUT]
+300c  20 f6                    bra    loop
+300e  39              done     rts
+300f  00                       fcb    $00
+```
+
+In a program, an address, a branch's target or a `,PCR` operand is
+shown by name where a symbol has that value (the last byte is ld09's
+padding). In an object module, an operand that ld09 fills in is shown
+as what it refers to: an import, or the module's nearest label before
+the address (`msg`, `ext+$3`, `<dpvar`, `lbsr sub`). Bytes that aren't
+an instruction, or that would run into a label, are shown with `fcb`; a
+relocated word that isn't an operand with `fdb`; a skipped area with
+`rmb`. The decoding is sim6809's (its `-t` trace's), which the tests
+check against as09 for every instruction in every addressing mode.
 
 # Converting Programs {#converting-programs}
 

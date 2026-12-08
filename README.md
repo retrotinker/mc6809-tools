@@ -10,7 +10,7 @@ to inspect and convert the results, and a simulator to run them in tests.
 | `as09` | Assembles a source file into a relocatable object module, or an absolute binary image |
 | `ld09` | Links object modules and libraries into a program, laid out by default or by a linker script |
 | `ar09` | Builds and maintains libraries of object modules |
-| `objdump09` | Shows what's in object files, libraries and executables; also installed as `nm09` and `size09` |
+| `objdump09` | Shows what's in object files, libraries and executables, and disassembles them (`-d`); also installed as `nm09` and `size09` |
 | `objcopy09` | Converts a program to a raw binary, S-records, Intel hex, a Disk BASIC (`LOADM`) file, a DragonDOS binary, a cassette image (`.cas` or `.wav`), an OS-9 module, or a FLEX command (`.CMD`) |
 | `sim6809` | Runs 6809 programs with no display, for automated tests: an I/O block, interrupts, a trace with cycle counts, and OS-9 and FLEX environments on host files (see [sim6809/README.md](sim6809/README.md)) |
 

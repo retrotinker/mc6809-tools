@@ -1,0 +1,30 @@
+DISASSEMBLY
+SEG 0
+0000  8e 00 00        start    ldx    #msg
+0003  cc 00 00                 ldd    #ext+$3
+0006  96 00                    lda    <dpext
+0008  bd 00 00                 jsr    ext
+000b  ad 9f 00 00              jsr    [ext]
+000f  ec 89 00 00              ldd    ext,x
+0013  30 8d 00 00              leax   msg,pcr
+0017  31 8d 00 00              leay   ext,pcr
+001b  ee 9d 00 00              ldu    [msg+$2,pcr]
+001f  17 00 00                 lbsr   ext
+0022  10 27 00 00              lbeq   sub1
+0026  20 d8                    bra    start
+0028  8d fe                    bsr    *
+002a  30 8d 00 0d              leax   loop,pcr
+002e  b6 00 80                 lda    >$0080
+0031  01                       fcb    $01
+0032  10                       fcb    $10
+0033  01                       fcb    $01
+0034                           rmb    3
+0037  00 00                    fdb    start
+0039  00 00                    fdb    ext+$1
+003b  b6              loop     fcb    $b6
+SEG 1
+0000  48              msg      lsla
+0001  49                       rola
+0002  00                       fcb    $00
+0003  39              sub1     rts
+

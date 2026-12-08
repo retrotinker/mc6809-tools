@@ -8,8 +8,8 @@
  *  size86:    Summary sizes of the data in a binary file.
  *  nm86:      The symbol table of the binary file.
  *
- * None of these programs have any options.
- * This may be a minor problem with nm86.
+ * Options: -n (nm), -s (size), -o (nm: file names) and -d (disassemble,
+ * with sim6809's decoder, ../sim6809/src/disasm.c).
  *
  * Copyright (c) 1999 by Greg Haerr <greg@censoft.com>
  * Added archive file reading capabilties
@@ -25,6 +25,7 @@
 #include "const.h"
 #include "ar.h"
 #include "obj.h"
+#include "disasm.h"
 
 FILE *ifd;
 char *ifname;
@@ -56,6 +57,16 @@ void dump_aout _((void));
 void size_aout _((void));
 void nm_aout _((void));
 int m6809_symletter _((unsigned int symtype, long offset));
+void dstart _((void));
+void dbyte _((int seg, long pos, int ch));
+void drel _((int seg, long pos, int size, int pcrel, char *text));
+void dfree _((void));
+void disasm_aout _((void));
+void disasm_module _((void));
+char *dlabel _((int seg, long addr, int textonly));
+char *dnearest _((int seg, long addr));
+struct dcode;
+void disassemble _((struct dcode *dc));
 
 int obj_ver;
 int sections;
@@ -82,6 +93,7 @@ int byte_order = 0;
 int m6809 = 0;			/* object file is from as09, not as86 */
 
 int opt_o;
+int opt_d;			/* -d: disassemble code too */
 
 long size_text, size_data, size_bss;
 long tot_size_text = 0, tot_size_data = 0, tot_size_bss = 0;
@@ -118,6 +130,9 @@ char **argv;
 				break;
 			case 'o':
 				opt_o++;
+				break;
+			case 'd':
+				opt_d++;
 				break;
 		} else
 			multiple_files++;
@@ -574,9 +589,15 @@ void read_databytes()
 	int ch, i;
 	int curseg = 0;
 	int relsize = 0;
+	long pos[16];		/* for -d: offset in each location counter */
+	int dis = opt_d && m6809;
+	char rtext[100];
 
 	cpos = ftell(ifd);
 	fseek(ifd, filepos + textoff, 0);
+	memset(pos, 0, sizeof pos);
+	if (dis)
+		dstart();
 
 	printf("\nBYTECODE\n");
 	for (;;) {
@@ -595,7 +616,8 @@ void read_databytes()
 					relsize = 3;
 				break;
 			case 0x10:	/* Skip bytes */
-				printf("SKP %ld\n", get_sized(ch & 0xF));
+				printf("SKP %ld\n", l = get_sized(ch & 0xF));
+				pos[curseg] += l;
 				break;
 			case 0x20:	/* Segment */
 				printf("SEG %x\n", curseg = (ch & 0xF));
@@ -614,6 +636,9 @@ void read_databytes()
 					if ((ch = get_byte()) == -1)
 						break;
 					hex_output(ch);
+					if (dis)
+						dbyte(curseg, pos[curseg], ch);
+					pos[curseg]++;
 				}
 				hex_output(EOF);
 
@@ -630,6 +655,17 @@ void read_databytes()
 			if (l)
 				printf("+0x%04lx", l);
 			putchar('\n');
+			if (dis) {	/* a label in counter ch & 0xF, if any */
+				char *name = dnearest(ch & 0xF, l);
+
+				if (name)
+					sprintf(rtext, "%.80s", name);
+				else
+					sprintf(rtext, "SEG%x+$%04lx", ch & 0xF, l);
+				drel(curseg, pos[curseg], relsize == 3 ? 4
+				     : relsize, ch & 0x20, rtext);
+			}
+			pos[curseg] += relsize == 3 ? 4 : relsize;
 			break;
 		case 0xC0:	/* Relocator - symbol relative */
 			if (ch & 0x18) {
@@ -649,11 +685,23 @@ void read_databytes()
 			if (l)
 				printf("+0x%04lx", l);
 			putchar('\n');
+			if (dis) {
+				sprintf(rtext, "%.80s", symnames[i]);
+				if (l)
+					sprintf(rtext + strlen(rtext), "+$%lx", l);
+				drel(curseg, pos[curseg], relsize == 3 ? 4
+				     : relsize, ch & 0x20, rtext);
+			}
+			pos[curseg] += relsize == 3 ? 4 : relsize;
 			break;
 		}
 	}
 break_break:;
 	printf("\n");
+	if (dis) {
+		disasm_module();
+		dfree();
+	}
 	fseek(ifd, cpos, 0);
 }
 
@@ -845,6 +893,11 @@ void dump_aout()
 		hex_output(i);
 	}
 	hex_output(EOF);
+
+	if (opt_d) {
+		printf("\n");
+		disasm_aout();
+	}
 }
 
 void size_aout()
@@ -993,4 +1046,424 @@ void nm_aout()
 
 	if (pending_nl)
 		putchar('\n');
+}
+
+/************************************************************************/
+/* Disassembly (-d), on sim6809's decoder (../sim6809/src/disasm.c)
+ */
+
+/* a relocated field in code: its size in bytes, whether it is
+   PC-relative, and its target as an operand */
+struct dreloc {
+	int size;
+	int pcrel;
+	char text[80];
+};
+
+/* code to disassemble: location counter seg of an object module (with
+   its relocations), or an executable's text segment (seg -1) */
+struct dcode {
+	unsigned char *bytes;
+	char *have;		/* the byte was loaded, not skipped */
+	struct dreloc **rel;	/* the relocation starting at each byte */
+	long len;
+	long base;		/* the address of the first byte */
+	int seg;
+} dcode[2];
+
+/* an executable's symbols */
+int aout_nsyms;
+long *aout_value;
+int *aout_class;
+char **aout_name;		/* allocated: any length */
+
+/* a name for an address: in an object module, a symbol defined at that
+   offset in location counter seg; in an executable (seg -1), a symbol
+   with that value, only a text symbol if textonly is set; one whose
+   name doesn't start with "__" (such as __btext) is preferred */
+char *dlabel(seg, addr, textonly)
+int seg;
+long addr;
+int textonly;
+{
+	char *found = 0;
+	int i;
+
+	if (seg < 0) {
+		for (i = 0; i < aout_nsyms; i++) {
+			int class = aout_class[i];
+
+			if (aout_value[i] != addr || class == 0x10 ||
+			    (textonly && class != 0x12 && class != 0x1a))
+				continue;
+			if (strncmp(aout_name[i], "__", 2) != 0)
+				return aout_name[i];
+			if (!found)
+				found = aout_name[i];
+		}
+		return found;
+	}
+	for (i = 0; i < num_syms; i++) {
+		unsigned int symtype = symtab[i].symtype & 0x3FFF;
+
+		/* absolute, imported or local common: not a label here */
+		if (symtype & (0x10 | 0x40 | 0x2000) || (int)(symtype & 0xF) != seg
+		    || symtab[i].offset != addr)
+			continue;
+		if (strncmp(symnames[i], "__", 2) != 0)
+			return symnames[i];
+		if (!found)
+			found = symnames[i];
+	}
+	return found;
+}
+
+/* the nearest label at or before offset addr in location counter seg,
+   as an operand: "label" or "label+$n", or 0 if there is none */
+char *dnearest(seg, addr)
+int seg;
+long addr;
+{
+	static char buf[80];
+	char *best = 0;
+	long bestoff = -1;
+	int i;
+
+	for (i = 0; i < num_syms; i++) {
+		unsigned int symtype = symtab[i].symtype & 0x3FFF;
+
+		if (symtype & (0x10 | 0x40 | 0x2000) || (int)(symtype & 0xF) != seg
+		    || symtab[i].offset > addr || symtab[i].offset < bestoff)
+			continue;
+		if (symtab[i].offset == bestoff
+		    && strncmp(symnames[i], "__", 2) == 0)
+			continue;
+		best = symnames[i];
+		bestoff = symtab[i].offset;
+	}
+	if (!best)
+		return 0;
+	if (addr == bestoff)
+		return best;
+	sprintf(buf, "%.60s+$%lx", best, addr - bestoff);
+	return buf;
+}
+
+/* start collecting location counters 0 and 1 of an object module */
+void dstart()
+{
+	int s;
+
+	for (s = 0; s < 2; s++) {
+		dcode[s].len = segsizes[s];
+		dcode[s].base = 0;
+		dcode[s].seg = s;
+		dcode[s].bytes = calloc(segsizes[s] + 4, 1);
+		dcode[s].have = calloc(segsizes[s] + 4, 1);
+		dcode[s].rel = calloc(segsizes[s] + 4, sizeof(struct dreloc *));
+		if (!dcode[s].bytes || !dcode[s].have || !dcode[s].rel) {
+			error("Out of memory");
+			dcode[s].len = 0;
+		}
+	}
+}
+
+/* a byte of code at offset pos in location counter seg */
+void dbyte(seg, pos, ch)
+int seg;
+long pos;
+int ch;
+{
+	if (seg < 2 && pos >= 0 && pos < dcode[seg].len) {
+		dcode[seg].bytes[pos] = ch;
+		dcode[seg].have[pos] = 1;
+	}
+}
+
+/* a relocated field of size bytes at offset pos in counter seg */
+void drel(seg, pos, size, pcrel, text)
+int seg;
+long pos;
+int size;
+int pcrel;
+char *text;
+{
+	struct dreloc *r;
+	int i;
+
+	if (seg >= 2 || pos < 0 || pos + size > dcode[seg].len)
+		return;
+	if ((r = malloc(sizeof(*r))) == 0)
+		return;
+	r->size = size;
+	r->pcrel = pcrel != 0;
+	sprintf(r->text, "%.75s", text);
+	free(dcode[seg].rel[pos]);
+	dcode[seg].rel[pos] = r;
+	for (i = 0; i < size; i++)
+		dbyte(seg, pos + i, 0);
+}
+
+void dline(addr, bytes, n, label, mnem, operand)
+long addr;
+unsigned char *bytes;
+int n;
+char *label, *mnem, *operand;
+{
+	char hex[20];
+	int i;
+
+	hex[0] = 0;
+	for (i = 0; i < n && i < 5; i++)
+		sprintf(hex + strlen(hex), "%s%02x", i ? " " : "", bytes[i]);
+	if (*operand)
+		printf("%04lx  %-14s  %-8s %-6s %s\n", addr & 0xFFFF, hex,
+		       label ? label : "", mnem, operand);
+	else
+		printf("%04lx  %-14s  %-8s %s\n", addr & 0xFFFF, hex,
+		       label ? label : "", mnem);
+}
+
+/* s in lower case, appended to buf */
+static void lowercat(buf, s)
+char *buf, *s;
+{
+	buf += strlen(buf);
+	for (; *s; s++)
+		*buf++ = *s >= 'A' && *s <= 'Z' ? *s - 'A' + 'a' : *s;
+	*buf = 0;
+}
+
+/* disassemble dc, printing a line for each instruction, or for data
+   where there is no instruction */
+void disassemble(dc)
+struct dcode *dc;
+{
+	static uint8_t mem[0x10000];	/* the decoder's view: 64K */
+	long i = 0, n;
+
+	while (i < dc->len) {
+		long addr = dc->base + i;
+		char *label = dlabel(dc->seg, addr, 1);
+		char operand[160], mnem[8], val[100], *name;
+		struct dis6809 d;
+		struct dreloc *r = 0;
+		int k, ok;
+
+		if (!dc->have[i]) {	/* skipped: RMB */
+			for (n = i; n < dc->len && !dc->have[n]; n++) ;
+			sprintf(operand, "%ld", n - i);
+			dline(addr, dc->bytes, 0, label, "rmb", operand);
+			i = n;
+			continue;
+		}
+		if (dc->rel[i]) {	/* a relocated field that isn't an
+					   instruction's operand: data */
+			r = dc->rel[i];
+			sprintf(operand, "%s%s", r->text, r->pcrel ? "-PC" : "");
+			dline(addr, dc->bytes + i, r->size, label,
+			      r->size == 1 ? "fcb" : r->size == 2 ? "fdb" :
+			      ".long", operand);
+			i += r->size;
+			continue;
+		}
+		for (k = 0; k < 5; k++)
+			mem[(addr + k) & 0xFFFF] = i + k < dc->len
+			    ? dc->bytes[i + k] : 0;
+		dis6809_decode(mem, (uint16_t)addr, &d);
+		n = d.len;
+		ok = d.ok && i + n <= dc->len;
+		/* every byte loaded, a relocation only on the field, and
+		   no label inside */
+		for (k = 1; ok && k < n; k++)
+			if (!dc->have[i + k]
+			    || (dc->rel[i + k] && (k != d.fpos
+						   || dc->rel[i + k]->size
+						   != d.fsize))
+			    || dlabel(dc->seg, addr + k, 1))
+				ok = 0;
+		if (!ok) {		/* not an instruction: data */
+			sprintf(operand, "$%02x", dc->bytes[i]);
+			dline(addr, dc->bytes + i, 1, label, "fcb", operand);
+			i++;
+			continue;
+		}
+		if (d.fsize)
+			r = dc->rel[i + d.fpos];
+		mnem[0] = 0;
+		lowercat(mnem, d.mn);
+		name = 0;
+		val[0] = 0;
+		if (r)		/* the field ld09 fills in, by name; a
+				   PC-relative one in a branch or ,PCR is
+				   the target itself */
+			sprintf(val, "%s%s", r->text,
+				r->pcrel && !d.rel ? "-PC" : "");
+		else
+			switch (d.kind) {
+			case DF_HEX2:
+				sprintf(val, "$%02lx", d.value & 0xFF);
+				break;
+			case DF_DEC:
+				sprintf(val, "%ld", d.value);
+				break;
+			case DF_HEX4:
+				if (d.rel) {	/* a branch, or ,PCR */
+					int branch = !d.post[0];
+
+					if (branch && d.value == (addr & 0xFFFF))
+						strcpy(val, "*");	/* itself */
+					else if ((name = dlabel(dc->seg, dc->seg < 0
+					    ? d.value : d.value - dc->base,
+					    branch)) != 0)
+						sprintf(val, "%.80s", name);
+					else
+						sprintf(val, "$%04lx", d.value);
+				} else if (d.pre[0] == '#')
+					sprintf(val, "$%04lx", d.value);
+				else if (dc->seg < 0	/* an address */
+					 && (name = dlabel(-1, d.value, 0)) != 0)
+					sprintf(val, "%.80s", name);
+				else	/* as09 would use direct addressing
+					   for an address in page zero */
+					sprintf(val, "%s$%04lx", d.value < 0x100
+						&& !d.pre[0] ? ">" : "",
+						d.value);
+				break;
+			}
+		operand[0] = 0;
+		lowercat(operand, d.pre);
+		strcat(operand, val);
+		lowercat(operand, d.post);
+		dline(addr, dc->bytes + i, (int)n, label, mnem, operand);
+		i += n;
+	}
+}
+
+/* free a module's collected code */
+void dfree()
+{
+	int s;
+	long i;
+
+	for (s = 0; s < 2; s++) {
+		if (dcode[s].rel)
+			for (i = 0; i < dcode[s].len; i++)
+				free(dcode[s].rel[i]);
+		free(dcode[s].bytes);
+		free(dcode[s].have);
+		free(dcode[s].rel);
+		dcode[s].bytes = 0;
+		dcode[s].have = 0;
+		dcode[s].rel = 0;
+		dcode[s].len = 0;
+	}
+}
+
+/* read an executable's symbols, for labels */
+static void load_aout_syms()
+{
+	long n, i;
+
+	free(aout_value);
+	free(aout_class);
+	if (aout_name)
+		for (i = 0; i < aout_nsyms; i++)
+			free(aout_name[i]);
+	free(aout_name);
+	aout_nsyms = 0;
+	n = header[7] / 16;
+	aout_value = malloc((n + 1) * sizeof(long));
+	aout_class = malloc((n + 1) * sizeof(int));
+	aout_name = malloc((n + 1) * sizeof(*aout_name));
+	if (!aout_value || !aout_class || !aout_name) {
+		error("Out of memory");
+		return;
+	}
+	fseek(ifd, h_len + header[2] + header[3] + header[8] + header[9], 0);
+	for (i = 0; i < n; i++) {
+		char name[8];
+		int class;
+		long value;
+
+		if (fread(name, 1, 8, ifd) != 8)
+			break;
+		value = get_long();
+		class = getc(ifd);
+		getc(ifd);	/* number of auxiliary entries */
+		get_word();	/* type */
+		if (class == 0) {	/* the rest of the last name */
+			char *longer;
+			size_t len;
+
+			if (aout_nsyms == 0)
+				continue;
+			len = strlen(aout_name[aout_nsyms - 1]);
+			longer = realloc(aout_name[aout_nsyms - 1], len + 9);
+			if (longer == 0)
+				continue;
+			memcpy(longer + len, name, 8);
+			longer[len + 8] = 0;
+			aout_name[aout_nsyms - 1] = longer;
+			continue;
+		}
+		if ((aout_name[aout_nsyms] = malloc(9)) == 0)
+			break;
+		memcpy(aout_name[aout_nsyms], name, 8);
+		aout_name[aout_nsyms][8] = 0;
+		aout_value[aout_nsyms] = value;
+		aout_class[aout_nsyms++] = class;
+	}
+}
+
+/* disassemble an executable's text segment, from its __btext */
+void disasm_aout()
+{
+	struct dcode dc;
+	long l;
+	int i;
+
+	load_aout_syms();
+	dc.base = 0;
+	for (i = 0; i < aout_nsyms; i++)
+		if (strcmp(aout_name[i], "__btext") == 0)
+			dc.base = aout_value[i];
+	dc.len = header[2];
+	dc.seg = -1;
+	dc.bytes = calloc(dc.len + 4, 1);
+	dc.have = malloc(dc.len + 4);
+	dc.rel = calloc(dc.len + 4, sizeof(struct dreloc *));
+	if (!dc.bytes || !dc.have || !dc.rel) {
+		error("Out of memory");
+		return;
+	}
+	memset(dc.have, 1, dc.len + 4);
+	fseek(ifd, (long)h_len, 0);
+	for (l = 0; l < dc.len; l++) {
+		if ((i = getc(ifd)) == EOF)
+			break;
+		dc.bytes[l] = i;
+	}
+	printf("DISASSEMBLY\n");
+	disassemble(&dc);
+	printf("\n");
+	free(dc.bytes);
+	free(dc.have);
+	free(dc.rel);
+}
+
+/* disassemble an object module's code: location counters 0 and 1 */
+void disasm_module()
+{
+	int s;
+
+	if (dcode[0].len == 0 && dcode[1].len == 0)
+		return;
+	printf("DISASSEMBLY\n");
+	for (s = 0; s < 2; s++)
+		if (dcode[s].len) {
+			printf("SEG %x\n", s);
+			disassemble(&dcode[s]);
+		}
+	printf("\n");
 }

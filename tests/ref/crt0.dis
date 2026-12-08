@@ -1,0 +1,11 @@
+DISASSEMBLY
+SEG 0
+0000  10 ce 7f 00     start    lds    #$7f00
+0004  8e 00 00                 ldx    #__edata
+0007  8c 00 00        clear    cmpx   #__end
+000a  24 04                    bhs    go
+000c  6f 80                    clr    ,x+
+000e  20 f7                    bra    clear
+0010  bd 00 00        go       jsr    _main
+0013  20 fe           stop     bra    *
+

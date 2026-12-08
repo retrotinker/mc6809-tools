@@ -17,7 +17,7 @@ man=$top/doc/man
 opts_as09="-o -b -l -m -s -n -g -u -w -k -t -v"
 opts_ld09="-o -T -D -H -i -S -A -P -Z -l -L -C -O -s -y -d -m -M -t -r -v"
 keys_ar09="r q d x t p m a b i c u o s v l"
-opts_objdump09="-n -s -o"
+opts_objdump09="-n -s -o -d"
 opts_objcopy09="-O -n -T -D -p -v -d -r -e"
 
 failed=0

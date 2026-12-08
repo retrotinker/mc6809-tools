@@ -88,13 +88,15 @@ see changes. Quote real output from actual runs.
 |---|---|
 | `src/cpu6809.c`, `cpu6809.h` | the CPU core: full MC6809 instruction set, IRQ/FIRQ/NMI (`cpu_interrupt()`, called by `main.c` before each step), CWAI/SYNC, MMIO, cycle counts |
 | `src/os9.c`, `flex.c` | the `--os9` (system calls through `swi2_hook`) and `--flex` (DOS entry points through `pc_hook`, FLEX memory write-protected, FMS on host files) environments |
-| `src/disasm.c` | table-driven disassembler, used only by `-t` |
+| `src/disasm.c`, `disasm.h` | table-driven disassembler: `dis6809_decode()` gives an instruction's parts, `disasm()` formats them for `-t`; `ld/objdump09 -d` is built with it too (`ld/Makefile`, C11) and names the field |
 | `src/srec.c` | S1/S9 and Intel HEX loader |
 | `src/main.c` | the driver: options, devices (ACIA, FT245), run loop, trace |
 | `tools/srec2flex.c` | S-records → FLEX binary |
 
 Instruction lengths are decoded separately in `cpu6809.c` and `disasm.c`;
-the `len_ops` test keeps both in agreement with as09.
+the `len_ops` test keeps both in agreement with as09 (and the top-level
+`od-allops.result` objdump09's use of `disasm.c`). The trace's text must
+stay as it was: bcc09's and plm09's tests may read it.
 
 **Cycles** (`Cpu.cycles`, `Cpu.instructions`): `cpu_step()` runs `execute()`,
 which leaves the instruction's cycles in `Cpu.cyc` (`base_cycles(op)`, or

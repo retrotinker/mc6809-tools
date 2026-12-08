@@ -1,0 +1,5 @@
+DISASSEMBLY
+SEG 0
+0000  9e 00           _main    ldx    <_dvar
+0002  39                       rts
+

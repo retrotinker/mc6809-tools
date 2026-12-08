@@ -1,0 +1,274 @@
+DISASSEMBLY
+1000  10 ce 7f 00     start    lds    #$7f00
+1004  8e 12 78                 ldx    #$1278
+1007  8c 12 a8        clear    cmpx   #$12a8
+100a  24 04                    bhs    go
+100c  6f 80                    clr    ,x+
+100e  20 f7                    bra    clear
+1010  bd 10 18        go       jsr    _main
+1013  20 fe           stop     bra    *
+1015  00 00                    neg    <$00
+1017  00                       fcb    $00
+1018  8e 00 0c        _main    ldx    #$000c
+101b  bd 10 9f                 jsr    _loops
+101e  bf 12 78                 stx    _result
+1021  8e 00 01                 ldx    #$0001
+1024  bd 10 4c                 jsr    _select
+1027  34 10                    pshs   x
+1029  8e 00 07                 ldx    #$0007
+102c  bd 10 4c                 jsr    _select
+102f  1f 10                    tfr    x,d
+1031  e3 e1                    addd   ,s++
+1033  fd 12 7a                 std    $127a
+1036  bd 11 cc                 jsr    _ptrs
+1039  bf 12 7c                 stx    $127c
+103c  fc 12 78                 ldd    _result
+103f  f3 12 7a                 addd   $127a
+1042  f3 12 7c                 addd   $127c
+1045  fd 12 7e                 std    $127e
+1048  8e 00 00                 ldx    #$0000
+104b  39                       rts
+104c  34 10           _select  pshs   x
+104e  ec e4                    ldd    ,s
+1050  20 29                    bra    $107b
+1052  8e 00 0a                 ldx    #$000a
+1055  35 a0                    puls   y,pc
+1057  ec e4                    ldd    ,s
+1059  c3 00 05                 addd   #$0005
+105c  ed e4                    std    ,s
+105e  20 3b                    bra    $109b
+1060  cc 00 00                 ldd    #$0000
+1063  a3 e4                    subd   ,s
+1065  ed e4                    std    ,s
+1067  ec e4                    ldd    ,s
+1069  58                       lslb
+106a  49                       rola
+106b  ed e4                    std    ,s
+106d  20 2c                    bra    $109b
+106f  8e 00 01                 ldx    #$0001
+1072  35 a0                    puls   y,pc
+1074  cc 00 00                 ldd    #$0000
+1077  ed e4                    std    ,s
+1079  20 20                    bra    $109b
+107b  83 00 00                 subd   #$0000
+107e  27 d2                    beq    $1052
+1080  83 00 01                 subd   #$0001
+1083  27 d2                    beq    $1057
+1085  83 00 01                 subd   #$0001
+1088  27 cd                    beq    $1057
+108a  83 00 05                 subd   #$0005
+108d  27 d1                    beq    $1060
+108f  83 00 01                 subd   #$0001
+1092  27 d3                    beq    $1067
+1094  83 00 5c                 subd   #$005c
+1097  27 d6                    beq    $106f
+1099  20 d9                    bra    $1074
+109b  ae e4                    ldx    ,s
+109d  35 a0                    puls   y,pc
+109f  34 10           _loops   pshs   x
+10a1  32 7a                    leas   -6,s
+10a3  cc 00 00                 ldd    #$0000
+10a6  ed e4                    std    ,s
+10a8  cc 00 00                 ldd    #$0000
+10ab  ed 64                    std    4,s
+10ad  20 1e                    bra    $10cd
+10af  ae 64                    ldx    4,s
+10b1  30 1d                    leax   -3,x
+10b3  26 02                    bne    $10b7
+10b5  20 0f                    bra    $10c6
+10b7  ec 64                    ldd    4,s
+10b9  83 00 0a                 subd   #$000a
+10bc  2f 02                    ble    $10c0
+10be  20 13                    bra    $10d3
+10c0  ec e4                    ldd    ,s
+10c2  e3 64                    addd   4,s
+10c4  ed e4                    std    ,s
+10c6  ec 64                    ldd    4,s
+10c8  c3 00 01                 addd   #$0001
+10cb  ed 64                    std    4,s
+10cd  ec 64                    ldd    4,s
+10cf  a3 66                    subd   6,s
+10d1  2d dc                    blt    $10af
+10d3  20 07                    bra    $10dc
+10d5  ec e4                    ldd    ,s
+10d7  c3 ff f9                 addd   #$fff9
+10da  ed e4                    std    ,s
+10dc  ec e4                    ldd    ,s
+10de  83 00 64                 subd   #$0064
+10e1  2e f2                    bgt    $10d5
+10e3  cc 00 00                 ldd    #$0000
+10e6  ed 62                    std    2,s
+10e8  ec 62                    ldd    2,s
+10ea  c3 00 01                 addd   #$0001
+10ed  ed 62                    std    2,s
+10ef  ec 62                    ldd    2,s
+10f1  a3 66                    subd   6,s
+10f3  2d f3                    blt    $10e8
+10f5  ec 62                    ldd    2,s
+10f7  c3 ff ff                 addd   #$ffff
+10fa  ed 62                    std    2,s
+10fc  83 00 00                 subd   #$0000
+10ff  2e 06                    bgt    $1107
+1101  32 e9 00 00              leas   0,s
+1105  20 02                    bra    $1109
+1107  20 ec                    bra    $10f5
+1109  cc 00 00                 ldd    #$0000
+110c  ed 64                    std    4,s
+110e  ec 66                    ldd    6,s
+1110  ed 62                    std    2,s
+1112  20 1e                    bra    $1132
+1114  ec e4                    ldd    ,s
+1116  27 07                    beq    $111f
+1118  ec e4                    ldd    ,s
+111a  c3 00 01                 addd   #$0001
+111d  20 03                    bra    $1122
+111f  cc 00 01                 ldd    #$0001
+1122  ed e4                    std    ,s
+1124  ec 64                    ldd    4,s
+1126  c3 00 01                 addd   #$0001
+1129  ed 64                    std    4,s
+112b  ec 62                    ldd    2,s
+112d  c3 ff ff                 addd   #$ffff
+1130  ed 62                    std    2,s
+1132  ec 64                    ldd    4,s
+1134  a3 62                    subd   2,s
+1136  2d dc                    blt    $1114
+1138  ae e4                    ldx    ,s
+113a  32 68                    leas   8,s
+113c  39                       rts
+113d  34 16           _gotoloop pshs   a,b,x
+113f  cc 00 00                 ldd    #$0000
+1142  ed e4                    std    ,s
+1144  32 7e                    leas   -2,s
+1146  cc 00 00                 ldd    #$0000
+1149  ed e4                    std    ,s
+114b  32 e9 00 00              leas   0,s
+114f  20 00                    bra    $1151
+1151  ec e4                    ldd    ,s
+1153  e3 62                    addd   2,s
+1155  ed e4                    std    ,s
+1157  ec 62                    ldd    2,s
+1159  c3 00 01                 addd   #$0001
+115c  ed 62                    std    2,s
+115e  a3 64                    subd   4,s
+1160  2c 06                    bge    $1168
+1162  32 e9 00 00              leas   0,s
+1166  20 e9                    bra    $1151
+1168  ae e4                    ldx    ,s
+116a  32 66                    leas   6,s
+116c  39                       rts
+116d  00 00                    neg    <$00
+116f  00                       fcb    $00
+1170  34 16           _strlen1 pshs   a,b,x
+1172  ae 62                    ldx    2,s
+1174  af e4                    stx    ,s
+1176  20 06                    bra    $117e
+1178  ae e4                    ldx    ,s
+117a  33 01                    leau   1,x
+117c  ef e4                    stu    ,s
+117e  e6 f4                    ldb    [,s]
+1180  26 f6                    bne    $1178
+1182  ec e4                    ldd    ,s
+1184  a3 62                    subd   2,s
+1186  1f 01                    tfr    d,x
+1188  35 e0                    puls   y,u,pc
+118a  34 10           _copy    pshs   x
+118c  20 00                    bra    $118e
+118e  ae 64                    ldx    4,s
+1190  33 01                    leau   1,x
+1192  ef 64                    stu    4,s
+1194  ee e4                    ldu    ,s
+1196  31 41                    leay   1,u
+1198  10 af e4                 sty    ,s
+119b  e6 84                    ldb    ,x
+119d  e7 c4                    stb    ,u
+119f  5d                       tstb
+11a0  26 ec                    bne    $118e
+11a2  35 a0                    puls   y,pc
+11a4  34 16           _sum     pshs   a,b,x
+11a6  cc 00 00                 ldd    #$0000
+11a9  ed e4                    std    ,s
+11ab  20 0c                    bra    $11b9
+11ad  ae 62                    ldx    2,s
+11af  33 02                    leau   2,x
+11b1  ef 62                    stu    2,s
+11b3  ec e4                    ldd    ,s
+11b5  e3 84                    addd   ,x
+11b7  ed e4                    std    ,s
+11b9  ec 66                    ldd    6,s
+11bb  c3 ff ff                 addd   #$ffff
+11be  ed 66                    std    6,s
+11c0  c3 00 01                 addd   #$0001
+11c3  83 00 00                 subd   #$0000
+11c6  2e e5                    bgt    $11ad
+11c8  ae e4                    ldx    ,s
+11ca  35 e0                    puls   y,u,pc
+11cc  32 7e           _ptrs    leas   -2,s
+11ce  8e 12 62                 ldx    #$1262
+11d1  af e4                    stx    ,s
+11d3  32 7e                    leas   -2,s
+11d5  30 62                    leax   2,s
+11d7  af e4                    stx    ,s
+11d9  ae e4                    ldx    ,s
+11db  ae 94                    ldx    [,x]
+11dd  bf 12 8c                 stx    $128c
+11e0  ae 62                    ldx    2,s
+11e2  fe 12 74                 ldu    _ip
+11e5  ae 1e                    ldx    -2,x
+11e7  af 42                    stx    2,u
+11e9  be 12 72                 ldx    $1272
+11ec  34 10                    pshs   x
+11ee  8e 12 98                 ldx    #$1298
+11f1  bd 11 8a                 jsr    _copy
+11f4  32 62                    leas   2,s
+11f6  be 12 6c                 ldx    _msg
+11f9  bd 11 70                 jsr    _strlen1
+11fc  32 7e                    leas   -2,s
+11fe  34 10                    pshs   x
+1200  cc 00 08                 ldd    #$0008
+1203  34 06                    pshs   a,b
+1205  8e 12 5c                 ldx    #$125c
+1208  bd 11 a4                 jsr    _sum
+120b  32 62                    leas   2,s
+120d  af 62                    stx    2,s
+120f  35 10                    puls   x
+1211  ce 12 5c                 ldu    #$125c
+1214  34 40                    pshs   u
+1216  ec 66                    ldd    6,s
+1218  a3 e1                    subd   ,s++
+121a  34 01                    pshs   cc
+121c  24 04                    bhs    $1222
+121e  40                       nega
+121f  50                       negb
+1220  82 00                    sbca   #$00
+1222  44                       lsra
+1223  56                       rorb
+1224  35 01                    puls   cc
+1226  24 04                    bhs    $122c
+1228  40                       nega
+1229  50                       negb
+122a  82 00                    sbca   #$00
+122c  e3 e1                    addd   ,s++
+122e  30 8b                    leax   d,x
+1230  1f 10                    tfr    x,d
+1232  f3 12 8c                 addd   $128c
+1235  fb 12 98                 addb   _buf
+1238  89 00                    adca   #$00
+123a  1f 01                    tfr    d,x
+123c  35 e0                    puls   y,u,pc
+123e  00 00                    neg    <$00
+1240  68 65                    lsl    5,s
+1242  6c 6c                    inc    12,s
+1244  6f 2c                    clr    12,y
+1246  20 77                    bra    $12bf
+1248  6f 72                    clr    -14,s
+124a  6c 64                    inc    4,s
+124c  00 6f                    neg    <$6f
+124e  6e 65                    jmp    5,s
+1250  00 74                    neg    <$74
+1252  77 6f 00                 asr    $6f00
+1255  74 68 72                 lsr    $6872
+1258  65                       fcb    $65
+1259  65                       fcb    $65
+125a  00 00                    neg    <$00
+

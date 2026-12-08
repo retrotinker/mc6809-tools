@@ -1,0 +1,75 @@
+DISASSEMBLY
+SEG 0
+0000  12              modes    nop
+0001  4f                       clra
+0002  5f                       clrb
+0003  1d                       sex
+0004  3a                       abx
+0005  3d                       mul
+0006  19                       daa
+0007  39                       rts
+0008  86 12                    lda    #$12
+000a  c6 05                    ldb    #$05
+000c  cc 12 34                 ldd    #$1234
+000f  8e 00 00                 ldx    #table
+0012  10 8e ff ff              ldy    #$ffff
+0016  10 ce 7f 00              lds    #$7f00
+001a  ce 00 00                 ldu    #$0000
+001d  81 41                    cmpa   #$41
+001f  1c af                    andcc  #$af
+0021  1a 50                    orcc   #$50
+0023  96 20                    lda    <$20
+0025  97 21                    sta    <$21
+0027  fc 10 00                 ldd    $1000
+002a  fd 12 34                 std    $1234
+002d  bd 00 00                 jsr    faraway
+0030  7c 00 00                 inc    counter
+0033  a6 84                    lda    ,x
+0035  a6 05                    lda    5,x
+0037  a6 3b                    lda    -5,y
+0039  a6 c8 64                 lda    100,u
+003c  a6 e9 fe d4              lda    -300,s
+0040  a6 89 03 e8              lda    1000,x
+0044  a6 86                    lda    a,x
+0046  a6 a5                    lda    b,y
+0048  a6 cb                    lda    d,u
+004a  a6 80                    lda    ,x+
+004c  a6 81                    lda    ,x++
+004e  a6 a2                    lda    ,-y
+0050  a6 a3                    lda    ,--y
+0052  a6 94                    lda    [,x]
+0054  a6 b8 0a                 lda    [10,y]
+0057  a6 d1                    lda    [,u++]
+0059  a6 9f 12 34              lda    [$1234]
+005d  30 8d 00 00              leax   table,pcr
+0061  31 21                    leay   1,y
+0063  32 7c                    leas   -4,s
+0065  33 8b                    leau   d,x
+0067  20 fe           back     bra    *
+0069  26 12                    bne    fwd
+006b  27 fa                    beq    back
+006d  24 0e                    bhs    fwd
+006f  2b f6                    bmi    back
+0071  8d 2d                    bsr    sub
+0073  16 00 2b                 lbra   far
+0076  10 27 00 27              lbeq   far
+007a  17 00 23                 lbsr   sub
+007d  21 fe           fwd      brn    *
+007f  1f 12                    tfr    x,y
+0081  1f 8b                    tfr    a,dp
+0083  1e 03                    exg    d,u
+0085  34 f6                    pshs   a,b,x,y,u,pc
+0087  35 09                    puls   cc,dp
+0089  36 46                    pshu   a,b,s
+008b  37 10                    pulu   x
+008d  10 83 00 00              cmpd   #$0000
+0091  11 a3 e4                 cmpu   ,s
+0094  11 bc 12 34              cmps   $1234
+0098  3f                       swi
+0099  10 3f                    swi2
+009b  11 3f                    swi3
+009d  3c ef                    cwai   #$ef
+009f  13                       sync
+00a0  39              sub      rts
+00a1  3b              far      rti
+

@@ -17,8 +17,14 @@ all: ld09 objdump09 objcopy09
 ld09: $(OBJS)
 	$(CC) $(ALL_CFLAGS) $(LDFLAGS) $(OBJS) -o $@
 
-objdump09: objdump86.c
-	$(CC) $(ALL_CFLAGS) $(LDFLAGS) $< -o $@
+# -d's decoder is sim6809's (C11, MIT)
+SIMSRC	=../sim6809/src
+
+objdump09: objdump86.c disasm.o $(SIMSRC)/disasm.h
+	$(CC) $(ALL_CFLAGS) -I$(SIMSRC) $(LDFLAGS) objdump86.c disasm.o -o $@
+
+disasm.o: $(SIMSRC)/disasm.c $(SIMSRC)/disasm.h
+	$(CC) -std=c11 $(CFLAGS) -c $(SIMSRC)/disasm.c -o $@
 
 objcopy09: objcopy.c srec.c srec.h
 	$(CC) $(ALL_CFLAGS) $(LDFLAGS) objcopy.c srec.c -o $@
