@@ -1,6 +1,8 @@
-/* 6809 disassembler for sim6809 -t traces.  Its instruction lengths must
-   agree with cpu6809.c; the len_* sim tests check both against lwasm. */
-#include "cpu6809.h"
+/* 6809 disassembler for sim6809 -t traces, and for objdump09 -d (in
+   mc6809-tools' ld/, which builds this file too).  Its instruction lengths
+   must agree with cpu6809.c; the len_ops sim test checks both against
+   as09.  MIT, as the rest of sim6809. */
+#include "disasm.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -145,18 +147,21 @@ static uint8_t at(const uint8_t *mem, uint16_t pc, int i)
     return mem[(uint16_t)(pc + i)];
 }
 
-/* format indexed operand starting at mem[p]; returns bytes used or -1 */
-static int fmt_indexed(const uint8_t *mem, uint16_t p, char *out)
+/* the indexed operand whose postbyte is at mem[p] (fpos, the postbyte's
+   offset in the instruction): its bytes, or -1 if the postbyte is
+   invalid; d's pre, post and field are set */
+static int dec_indexed(const uint8_t *mem, uint16_t p, int fpos,
+		       struct dis6809 *d)
 {
     static const char rn[4] = { 'X', 'Y', 'U', 'S' };
     uint8_t pb = at(mem, p, 0);
     char r = rn[(pb >> 5) & 3];
-    char body[32];
-    int len = 1, ind = pb & 0x10;
+    char body[16];
+    int len = 1, ind = pb & 0x10, field = 0;
 
     if (!(pb & 0x80)) {
         int off = (pb & 0x10) ? (pb & 0x1f) - 32 : (pb & 0x1f);
-        sprintf(out, "%d,%c", off, r);
+        sprintf(d->pre, "%d,%c", off, r);
         return 1;
     }
     switch (pb & 0x0f) {
@@ -167,37 +172,53 @@ static int fmt_indexed(const uint8_t *mem, uint16_t p, char *out)
     case 0x4: sprintf(body, ",%c", r); break;
     case 0x5: sprintf(body, "B,%c", r); break;
     case 0x6: sprintf(body, "A,%c", r); break;
+    case 0xb: sprintf(body, "D,%c", r); break;
     case 0x8:
-        sprintf(body, "%d,%c", (int8_t)at(mem, p, 1), r);
-        len = 2;
+        d->kind = DF_DEC;
+        d->value = (int8_t)at(mem, p, 1);
+        sprintf(body, ",%c", r);
+        field = len = 2;
         break;
     case 0x9:
-        sprintf(body, "%d,%c", (int16_t)(at(mem, p, 1) << 8 | at(mem, p, 2)), r);
-        len = 3;
+        d->kind = DF_DEC;
+        d->value = (int16_t)(at(mem, p, 1) << 8 | at(mem, p, 2));
+        sprintf(body, ",%c", r);
+        field = len = 3;
         break;
-    case 0xb: sprintf(body, "D,%c", r); break;
     case 0xc:
-        sprintf(body, "$%04X,PCR", (uint16_t)(p + 2 + (int8_t)at(mem, p, 1)));
-        len = 2;
+        d->kind = DF_HEX4;
+        d->rel = 1;
+        d->value = (uint16_t)(p + 2 + (int8_t)at(mem, p, 1));
+        strcpy(body, ",PCR");
+        field = len = 2;
         break;
     case 0xd:
-        sprintf(body, "$%04X,PCR",
-                (uint16_t)(p + 3 + (at(mem, p, 1) << 8 | at(mem, p, 2))));
-        len = 3;
+        d->kind = DF_HEX4;
+        d->rel = 1;
+        d->value = (uint16_t)(p + 3 + (at(mem, p, 1) << 8 | at(mem, p, 2)));
+        strcpy(body, ",PCR");
+        field = len = 3;
         break;
     case 0xf:
         if (!ind)
             return -1;
-        sprintf(body, "$%04X", at(mem, p, 1) << 8 | at(mem, p, 2));
-        len = 3;
+        d->kind = DF_HEX4;
+        d->value = at(mem, p, 1) << 8 | at(mem, p, 2);
+        body[0] = 0;
+        field = len = 3;
         break;
     default:
         return -1;
     }
-    if (ind)
-        sprintf(out, "[%s]", body);
+    if (field) {            /* the offset or address after the postbyte */
+        d->fpos = fpos + 1;
+        d->fsize = field - 1;
+        strcpy(d->pre, ind ? "[" : "");
+        sprintf(d->post, "%s%s", body, ind ? "]" : "");
+    } else if (ind)
+        sprintf(d->pre, "[%s]", body);
     else
-        strcpy(out, body);
+        strcpy(d->pre, body);
     return len;
 }
 
@@ -214,70 +235,105 @@ static void fmt_reglist(uint8_t pb, int is_u, char *out)
     }
 }
 
-int disasm(const uint8_t *mem, uint16_t pc, char *buf, int buflen)
+/* a field of size bytes at the instruction's offset pos */
+static void field(struct dis6809 *d, int kind, int pos, int size, long value)
 {
-    char mn[8] = "", opnd[40] = "";
+    d->kind = kind;
+    d->fpos = pos;
+    d->fsize = size;
+    d->value = value;
+}
+
+void dis6809_decode(const uint8_t *mem, uint16_t pc, struct dis6809 *d)
+{
     int page = 1, len = 1, op = at(mem, pc, 0), mode;
 
+    memset(d, 0, sizeof *d);
     if (op == 0x10 || op == 0x11) {
         page = op == 0x10 ? 2 : 3;
         op = at(mem, pc, 1);
         len = 2;
     }
-    mode = lookup(page, op, mn);
+    mode = lookup(page, op, d->mn);
     uint16_t p = (uint16_t)(pc + len);    /* first operand byte */
 
+    d->ok = 1;
     switch (mode) {
     case ILL:
-        snprintf(buf, buflen, "???");
-        return len;
+        d->ok = 0;
+        break;
     case INH:
         break;
     case IMM8:
-        sprintf(opnd, "#$%02X", at(mem, p, 0));
+        strcpy(d->pre, "#");
+        field(d, DF_HEX2, len, 1, at(mem, p, 0));
         len += 1;
         break;
     case IMM16:
-        sprintf(opnd, "#$%04X", at(mem, p, 0) << 8 | at(mem, p, 1));
+        strcpy(d->pre, "#");
+        field(d, DF_HEX4, len, 2, at(mem, p, 0) << 8 | at(mem, p, 1));
         len += 2;
         break;
     case DIR:
-        sprintf(opnd, "<$%02X", at(mem, p, 0));
+        strcpy(d->pre, "<");
+        field(d, DF_HEX2, len, 1, at(mem, p, 0));
         len += 1;
         break;
     case EXT:
-        sprintf(opnd, "$%04X", at(mem, p, 0) << 8 | at(mem, p, 1));
+        field(d, DF_HEX4, len, 2, at(mem, p, 0) << 8 | at(mem, p, 1));
         len += 2;
         break;
     case IDX: {
-        int k = fmt_indexed(mem, p, opnd);
+        int k = dec_indexed(mem, p, len, d);
         if (k < 0) {
-            snprintf(buf, buflen, "???");
-            return len + 1;
+            memset(d, 0, sizeof *d);
+            len += 1;
+            break;
         }
         len += k;
         break;
     }
     case REL8:
-        sprintf(opnd, "$%04X", (uint16_t)(p + 1 + (int8_t)at(mem, p, 0)));
+        field(d, DF_HEX4, len, 1, (uint16_t)(p + 1 + (int8_t)at(mem, p, 0)));
+        d->rel = 1;
         len += 1;
         break;
     case REL16:
-        sprintf(opnd, "$%04X", (uint16_t)(p + 2 + (at(mem, p, 0) << 8 | at(mem, p, 1))));
+        field(d, DF_HEX4, len, 2,
+              (uint16_t)(p + 2 + (at(mem, p, 0) << 8 | at(mem, p, 1))));
+        d->rel = 1;
         len += 2;
         break;
     case PSHS:
     case PSHU:
-        fmt_reglist(at(mem, p, 0), mode == PSHU, opnd);
+        fmt_reglist(at(mem, p, 0), mode == PSHU, d->pre);
         len += 1;
         break;
     case REGS: {
         uint8_t pb = at(mem, p, 0);
-        sprintf(opnd, "%s,%s", reg_names[pb >> 4], reg_names[pb & 0xf]);
+        sprintf(d->pre, "%s,%s", reg_names[pb >> 4], reg_names[pb & 0xf]);
         len += 1;
         break;
     }
     }
-    snprintf(buf, buflen, "%-6s%s", mn, opnd);
-    return len;
+    d->len = len;
+}
+
+int disasm(const uint8_t *mem, uint16_t pc, char *buf, int buflen)
+{
+    struct dis6809 d;
+    char val[16] = "";
+
+    dis6809_decode(mem, pc, &d);
+    if (!d.ok) {
+        snprintf(buf, buflen, "???");
+        return d.len;
+    }
+    switch (d.kind) {
+    case DF_HEX2: sprintf(val, "$%02lX", d.value & 0xff); break;
+    case DF_HEX4: sprintf(val, "$%04lX", d.value & 0xffff); break;
+    case DF_DEC:  sprintf(val, "%ld", d.value); break;
+    }
+    snprintf(buf, buflen, "%-6s%s%s%s", d.mn, d.pre, val, d.post);
+    return d.len;
 }

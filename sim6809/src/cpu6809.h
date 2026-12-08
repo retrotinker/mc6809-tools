@@ -136,6 +136,6 @@ void cpu_write8(Cpu *c, uint16_t addr, uint8_t v);
 
 /* disassemble the instruction at pc into buf; returns its length in bytes.
    Reads memory directly (no MMIO side effects). */
-int disasm(const uint8_t *mem, uint16_t pc, char *buf, int buflen);
+#include "disasm.h"	/* (the trace's disassembler) */
 
 #endif

@@ -1,6 +1,9 @@
 # mc6809-tools' version (the top-level Makefile passes it; sim6809 was a
 # project of its own until mc6809-tools 2.0.0, its last version 1.3.0)
-VERSION ?= $(shell sed -n 's/^VERSION=//p' $(dir $(lastword $(MAKEFILE_LIST)))../Makefile)
+# (read now, while this Makefile is the last one make has read)
+ifndef VERSION
+VERSION := $(shell sed -n 's/^VERSION=//p' $(dir $(lastword $(MAKEFILE_LIST)))../Makefile)
+endif
 
 # CFLAGS and LDFLAGS may be replaced (rpmbuild sets its own); the language
 # and warning flags are always used, and WERROR= turns off -Werror
