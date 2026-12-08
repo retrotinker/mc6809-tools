@@ -1,5 +1,5 @@
 Name:           mc6809-tools
-Version:        2.1.0
+Version:        2.1.1
 Release:        1%{?dist}
 Summary:        Assembler, linker, librarian and binary utilities for the Motorola 6809
 
@@ -107,6 +107,12 @@ srec2flex, which converts S-records to FLEX binary (.CMD) files.
 %doc doc/mc6809-tools-manual.pdf sim6809/docs/sim6809.pdf
 
 %changelog
+* Tue Dec 08 2026 John W. Linville <linville@tuxdriver.com> - 2.1.1-1
+- ld09 doesn't link a module (a library member, or an object file) for
+  a symbol the linker script or -A assigns, which then failed as
+  "defined by both the script and" the module; the script's value
+  satisfies the import
+
 * Tue Dec 08 2026 John W. Linville <linville@tuxdriver.com> - 2.1.0-1
 - objdump09 -d disassembles the code: an executable's text segment and
   each object module's location counters 0 and 1, with relocated
